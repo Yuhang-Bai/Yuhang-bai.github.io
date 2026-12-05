@@ -211,7 +211,8 @@ def get_year(entry):
 
 def build_venue(entry, category):
     parts = []
-    note = strip_braces(entry.get("note", ""))
+    note = strip_braces(entry.get("note", "")).strip()
+    year = strip_braces(entry.get("year", "")).strip()
     if category == "Conference" and entry.get("booktitle"):
         parts.append(f"In {strip_braces(entry.get('booktitle', ''))}")
     elif entry.get("journal"):
@@ -219,17 +220,22 @@ def build_venue(entry, category):
     elif "arxiv" in entry.get("note", "").lower():
         parts.append(note)
 
-    vol_info = ""
-    if entry.get("volume"):
-        vol_info += strip_braces(entry.get("volume", ""))
+    volume = strip_braces(entry.get("volume", ""))
+    if volume:
         if entry.get("number"):
-            vol_info += f" ({strip_braces(entry.get('number', ''))})"
-    if entry.get("pages"):
-        pages = strip_braces(entry.get("pages", ""))
-        vol_info = f"{vol_info}, {pages}" if vol_info else pages
+            volume += f"({strip_braces(entry['number'])})"
+        parts.append(volume)
 
-    if vol_info:
-        parts.append(vol_info)
+    if year and not re.search(rf"\b{re.escape(year)}\b", " ".join(parts)):
+        if parts:
+            parts[-1] += f" ({year})"
+        elif note.lower() == "submitted":
+            parts.append(f"Manuscript ({year})")
+        else:
+            parts.append(year)
+
+    if entry.get("pages"):
+        parts.append(strip_braces(entry["pages"]))
 
     if note and note.lower() not in {"submitted"} and "arxiv" not in note.lower():
         parts.append(note)

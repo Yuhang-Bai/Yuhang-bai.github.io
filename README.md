@@ -95,12 +95,14 @@ publications.bib  ──►  build_site.py  ──►  index.html
      author  = {Bai, Yuhang and Coauthor, Some},
      journal = {Journal of Great Results},
      volume  = {1},
+     year    = {2026},
      pages   = {1-10},
      url     = {https://example.com/paper}
    }
    ```
 
-   - 已投稿但尚未发表的论文，用 `note = {Submitted}`。
+   - 年份单独填在 `year` 中。期刊论文用正式卷期年份，预印本用链接所指版本的年份。
+   - 已投稿但尚未发表的论文，用 `note = {Submitted}`。已知稿件年份可填写 `year`，网页会标为稿件年份。
    - 预印本用 `note = {arXiv preprint arXiv:XXXX.XXXXX}`（或直接用 `@unpublished`）。
    - 想要可折叠摘要，就加一个 `abstract = {…}` 字段。
 
