@@ -1,4 +1,7 @@
+from collections import Counter, defaultdict
 from html import escape
+from pathlib import Path
+from urllib.parse import urlsplit
 import re
 import unicodedata
 
@@ -135,22 +138,13 @@ def fold_text(text):
     return folded.casefold()
 
 
-def format_authors(authors_str):
-    if not authors_str:
-        return ""
-
-    authors = [a.strip() for a in authors_str.replace("\n", " ").split(" and ") if a.strip()]
-    formatted = []
-    for author in authors:
-        if "," in author:
-            parts = author.split(",", 1)
-            author = f"{parts[1].strip()} {parts[0].strip()}"
-        author = normalize_spaces(strip_braces(author))
-        if normalize_name(author) == TARGET_AUTHOR.lower():
-            formatted.append(f"<strong>{escape(TARGET_AUTHOR)}</strong>")
-        else:
-            formatted.append(escape(author))
-    return ", ".join(formatted)
+def format_authors(names):
+    return ", ".join(
+        f"<strong>{escape(name)}</strong>"
+        if normalize_name(name) == normalize_name(TARGET_AUTHOR)
+        else escape(name)
+        for name in names
+    )
 
 
 def extract_authors(authors_str):
@@ -186,222 +180,218 @@ def work_key(entry):
     return authors, title_key(entry.get("title", ""))
 
 
-def determine_category(entry):
-    entry_type = entry.get("ENTRYTYPE", "").lower()
-    journal = entry.get("journal", "").lower()
-    note = entry.get("note", "").lower()
+# Stable fragment identifiers and topics for existing entries. New papers can
+# set "topic" and optionally "slug" in the .bib file without editing Python.
+TOPICS = {
+    "approximation": "Approximation algorithms",
+    "matroids": "Matroid theory",
+    "random": "Random graph theory",
+    "algorithms": "Graph algorithms and complexity",
+    "extremal": "Extremal combinatorics",
+    "other": "Other papers",
+}
+PAPER_DEFAULTS = {
+    "bai2026basis_sequences": ("exchange", "matroids"),
+    "bai2026joins": ("joins", "matroids"),
+    "bai2026above_guarantee": ("trees", "algorithms"),
+    "bai2026most_journal": ("triangles", "random"),
+    "bai2026average_color_degree": ("average", "extremal"),
+    "bai2026Kruskal_Katona": ("counting", "extremal"),
+    "bai2025approximating_degree_journal": ("degree", "approximation"),
+    "bai2024properly_thresholds": ("thresholds", "random"),
+    "zhao2026turan_journal": ("berge", "extremal"),
+    "wang2025turan_journal": ("turan", "extremal"),
+    "bai2026approximating_journal": ("forests", "approximation"),
+    "bai2024parameterized": ("parameterized", "algorithms"),
+    "dong2024complexity": ("spanning", "algorithms"),
+    "bai2023linear": ("euler", "algorithms"),
+}
 
-    if entry_type == "unpublished" or "arxiv" in journal or "arxiv" in note:
-        return "Preprint"
-    if entry_type == "article":
-        return "Journal"
-    if entry_type in ["inproceedings", "conference"]:
-        return "Conference"
-    return "Preprint"
+
+def category(entry):
+    kind = entry["ENTRYTYPE"].lower()
+    journal = entry.get("journal", "")
+    note = entry.get("note", "")
+    if kind in ("inproceedings", "conference") or entry.get("booktitle"):
+        return "conferences"
+    if kind == "unpublished" or "arxiv" in (journal + " " + note).lower():
+        return "preprints"
+    if journal and note.lower() != "submitted":
+        return "journals"
+    return "manuscripts"
 
 
-def get_year(entry):
-    if "year" in entry:
-        return str(entry["year"])
-    match = re.search(r"\d{4}", entry.get("ID", ""))
-    if match:
-        return match.group(0)
-    return "0"
+def unique_slug(text, used):
+    base = re.sub(r"[^a-z0-9]+", "-", fold_text(text)).strip("-") or "item"
+    slug = base
+    n = 2
+    while slug in used:
+        slug = f"{base}-{n}"
+        n += 1
+    used.add(slug)
+    return slug
 
 
-def build_venue(entry, category):
-    parts = []
-    note = strip_braces(entry.get("note", "")).strip()
-    year = strip_braces(entry.get("year", "")).strip()
-    if category == "Conference" and entry.get("booktitle"):
-        parts.append(f"In {strip_braces(entry.get('booktitle', ''))}")
-    elif entry.get("journal"):
-        parts.append(strip_braces(entry.get("journal", "")))
-    elif "arxiv" in entry.get("note", "").lower():
-        parts.append(note)
+def first_value(entries, field, default=""):
+    return next((e[field].strip() for e in entries if e.get(field, "").strip()), default)
 
-    volume = strip_braces(entry.get("volume", ""))
+
+def paper_info(versions, used):
+    # Prefer the most recent record of each type. Keep all original records
+    # in publications.bib, including those superseded by journal publication.
+    ordered = sorted(versions, key=lambda e: (e.get("year", ""), e["_index"]), reverse=True)
+    variants = {}
+    for entry in ordered:
+        variants.setdefault(category(entry), entry)
+    ranked = [variants[k] for k in ("journals", "conferences", "preprints", "manuscripts")
+              if k in variants]
+    primary = ranked[0]
+    slug, topic = next(
+        (PAPER_DEFAULTS[e["ID"]] for e in versions if e["ID"] in PAPER_DEFAULTS),
+        (versions[0]["ID"], "other"),
+    )
+    topic = first_value(ranked + ordered, "topic", topic).lower()
+    return {
+        "slug": unique_slug(first_value(ranked + ordered, "slug", slug), used),
+        "topic": topic if topic in TOPICS else "other",
+        "names": extract_authors(primary.get("author", "")),
+        "variants": variants,
+        "title": normalize_spaces(strip_braces(primary["title"])),
+        "url": first_value(ranked + ordered, "url"),
+        "year": first_value(ranked, "year"),
+        "index": primary["_index"],
+    }
+
+
+def safe_url(value):
+    parts = urlsplit(value.strip())
+    return escape(value.strip()) if parts.scheme in {"http", "https"} and parts.netloc else ""
+
+
+def venue_html(entry, kind):
+    conference = kind == "conferences"
+    name = entry.get("booktitle" if conference else "journal", "")
+    if conference:
+        match = re.search(r"\(([^()]+)\)$", name)
+        if match and re.search(r"\d{4}", match[1]):
+            name = match[1]
+    year = entry.get("year", "")
+    volume = entry.get("volume", "")
+    if entry.get("number"):
+        volume += f'({entry["number"]})'
+    pages = re.sub(r"-+", "–", entry.get("pages", ""))
+    text = f"<em>{escape(strip_braces(name))}</em>"
     if volume:
-        if entry.get("number"):
-            volume += f"({strip_braces(entry['number'])})"
-        parts.append(volume)
-
-    if year and not re.search(rf"\b{re.escape(year)}\b", " ".join(parts)):
-        if parts:
-            parts[-1] += f" ({year})"
-        elif note.lower() == "submitted":
-            parts.append(f"Manuscript ({year})")
+        if conference:
+            series = entry.get("series", "")
+            if not series and "lipics" in entry.get("doi", "").lower():
+                series = "LIPIcs"
+            text += ", " + escape(f"{series} {volume}".strip())
         else:
-            parts.append(year)
-
-    if entry.get("pages"):
-        parts.append(strip_braces(entry["pages"]))
-
-    if note and note.lower() not in {"submitted"} and "arxiv" not in note.lower():
-        parts.append(note)
-
-    return ", ".join(part for part in parts if part)
+            text += " " + escape(volume)
+    if year and year not in name:
+        text += f" ({escape(year)})"
+    if pages:
+        text += ", " + escape(pages)
+    css = "venue conference" if conference else "venue"
+    return f'<div class="{css}">{text}.</div>'
 
 
-def build_title(entry):
-    title = escape(normalize_spaces(strip_braces(entry.get("title", ""))))
-    url = entry.get("url", "").strip()
+def paper_html(paper, number, order):
+    versions = paper["variants"]
+    kinds = [k for k in ("journals", "conferences") if k in versions]
+    venues = "".join(venue_html(versions[k], k) for k in kinds)
+    title = escape(paper["title"])
+    url = safe_url(paper["url"])
+    conference_url = safe_url(versions.get("conferences", {}).get("url", ""))
     if url:
-        return f'<a class="pub-title" href="{escape(url, quote=True)}">{title}</a>'
-    return f'<span class="pub-title">{title}</span>'
+        alt = f' data-conference="{conference_url}"' if conference_url and conference_url != url else ""
+        title = f'<a href="{url}"{alt}>{title}</a>'
+    authors = format_authors(paper["names"])
+    if not kinds:
+        submitted = versions.get("manuscripts", {}).get("note", "").lower() == "submitted"
+        year = escape(paper["year"])
+        if year:
+            status = '<span class="status-text">Submitted, </span>' if submitted else ""
+            authors += f' <span class="status">({status}{year})</span>'
+        elif submitted:
+            authors += ' <span class="status status-text">(Submitted)</span>'
+    people = escape("|".join(paper["names"]))
+    tags = " ".join(kinds) or "manuscripts"
+    return (
+        f'<li class="paper" id="paper-{paper["slug"]}" data-n="{number}" data-kind="{tags}" '
+        f'data-subject="{paper["topic"]}" data-order="{order}" data-authors="{people}">'
+        f'<div><p class="title">{title}</p><p class="by">{authors}</p>{venues}</div></li>'
+    )
 
 
-def build_publication_html(entry, idx, category):
-    authors = format_authors(entry.get("author", ""))
-    title_html = build_title(entry)
-    venue = build_venue(entry, category)
-    venue_html = f'<span class="pub-venue">{escape(venue)}</span>' if venue else ""
-    is_submitted = entry.get("note", "").lower().strip() == "submitted"
-    status_html = '<span class="pub-status">Submitted</span>' if is_submitted else ""
-
-    summary_bits = [bit for bit in [authors, title_html, venue_html, status_html] if bit]
-    summary_html = ". ".join(summary_bits).replace("..", ".")
-    terminal = "" if status_html and summary_bits[-1] == status_html else "."
-
-    lines = [
-        '    <article class="pub-item">',
-        f'      <div class="pub-index">[{idx}]</div>',
-        '      <div class="pub-main">',
-        f'        <p class="pub-text">{summary_html}{terminal}</p>',
-    ]
-
-    abstract = normalize_spaces(entry.get("abstract", ""))
-    if abstract:
-        lines.extend([
-            '        <details class="pub-abstract">',
-            "          <summary>Abstract</summary>",
-            f"          <blockquote>{escape(abstract)}</blockquote>",
-            "        </details>",
-        ])
-
-    lines.extend([
-        "      </div>",
-        "    </article>",
-    ])
-    return "\n".join(lines)
+def collaborators_html(counts):
+    items = []
+    used = set()
+    for name in sorted(counts, key=surname_sort_key):
+        slug = unique_slug(name, used)
+        label = escape(name)
+        items.append(
+            f'<span class="person"><a id="with-{slug}" href="#with-{slug}" '
+            f'aria-label="Papers with {label}">{label}</a> <small>({counts[name]})</small></span>'
+        )
+    return " ".join(items)
 
 
-def generate_html(entries):
-    categories = {"Preprint": [], "Journal": [], "Conference": []}
+def render(entries):
+    grouped = defaultdict(list)
+    for index, entry in enumerate(entries):
+        if not entry.get("title") or not entry.get("author"):
+            raise ValueError(f'Missing title or author in {entry["ID"]}')
+        grouped[work_key(entry)].append(dict(entry, _index=index))
 
-    for i, entry in enumerate(entries):
-        entry["_original_index"] = i
+    used = set()
+    counts = Counter()
+    papers = {"unpublished": [], "published": []}
+    for versions in grouped.values():
+        paper = paper_info(versions, used)
+        published = {"journals", "conferences"}.intersection(paper["variants"])
+        papers["published" if published else "unpublished"].append(paper)
+        counts.update(name for name in set(paper["names"])
+                      if normalize_name(name) != normalize_name(TARGET_AUTHOR))
 
-    for entry in entries:
-        cat = determine_category(entry)
-        if cat in categories:
-            categories[cat].append(entry)
-
-    for cat in categories:
-        if cat == "Journal":
-            categories[cat].sort(
-                key=lambda x: (
-                    1 if x.get("note", "").lower().strip() == "submitted" else 0,
-                    get_year(x),
-                    x["_original_index"],
-                ),
-                reverse=True,
-            )
-        else:
-            categories[cat].sort(
-                key=lambda x: (
-                    get_year(x),
-                    x["_original_index"],
-                ),
-                reverse=True,
-            )
-
-    lines = []
-    for cat_name, cat_entries in categories.items():
-        if not cat_entries:
+    sections = []
+    topic_order = Counter()
+    for key, label in (("unpublished", "Preprints and submitted manuscripts"),
+                       ("published", "Published papers")):
+        group = papers[key]
+        if not group:
             continue
+        group.sort(key=lambda p: (p["year"], "preprints" in p["variants"] and key == "unpublished",
+                                  p["index"]), reverse=True)
+        rows = []
+        for i, p in enumerate(group):
+            rows.append(paper_html(p, len(group) - i, topic_order[p["topic"]]))
+            topic_order[p["topic"]] += 1
+        sections.append(
+            f'<section class="pub-group" id="{key}"><h3>{label}</h3><ol class="paperlist">'
+            + "\n".join(rows) + "</ol></section>"
+        )
 
-        lines.extend([
-            '<section class="pub-group">',
-            f"  <h3>{escape(cat_name)}</h3>",
-            '  <div class="pub-list">',
-        ])
-
-        total_entries = len(cat_entries)
-        for i, entry in enumerate(cat_entries):
-            idx = total_entries - i
-            lines.append(build_publication_html(entry, idx, cat_name))
-
-        lines.extend([
-            "  </div>",
-            "</section>",
-        ])
-
-    return "\n".join(lines)
-
-
-def generate_collaborators_html(entries):
-    counts = {}
-    seen_work_keys = set()
-
-    for entry in entries:
-        key = work_key(entry)
-        if key in seen_work_keys:
-            continue
-        seen_work_keys.add(key)
-
-        authors = extract_authors(entry.get("author", ""))
-        for author in authors:
-            if normalize_name(author) == TARGET_AUTHOR.lower():
-                continue
-            counts[author] = counts.get(author, 0) + 1
-
-    if not counts:
-        return '<p class="collab-empty">No coauthors listed yet.</p>'
-
-    items = [
-        f'<span class="collab-entry"><span class="collab-name">{escape(author)}</span> '
-        f'<span class="collab-count">({counts[author]})</span></span>'
-        for author in sorted(counts, key=surname_sort_key)
-    ]
-    return '<p class="collab-list">' + "; ".join(items) + ".</p>"
+    topics = "".join(f'<a href="#{key}">{escape(label)}</a>'
+                     for key, label in TOPICS.items() if topic_order[key])
+    return {"PUBS": "\n".join(sections), "COLLAB": collaborators_html(counts), "TOPICS": topics}
 
 
 def main():
-    try:
-        entries = load_bib_entries(BIB_FILE)
-    except FileNotFoundError:
-        print(f"Error: {BIB_FILE} not found.")
-        return
-
-    new_html = generate_html(entries)
-    collaborators_html = generate_collaborators_html(entries)
-
-    try:
-        with open(INDEX_FILE, "r", encoding="utf-8") as f:
-            content = f.read()
-
-        replacements = [
-            ("PUBS", new_html),
-            ("COLLAB", collaborators_html),
-        ]
-
-        new_content = content
-        for marker, fragment in replacements:
-            pattern = re.compile(
-                rf"(<!-- {marker}_START -->).*?(<!-- {marker}_END -->)",
-                re.DOTALL,
-            )
-            if not pattern.search(new_content):
-                print(f"Markers <!-- {marker}_START --> and <!-- {marker}_END --> not found in index.html")
-                return
-            new_content = pattern.sub(r"\g<1>\n" + fragment + r"\n\g<2>", new_content)
-
-        with open(INDEX_FILE, "w", encoding="utf-8") as f:
-            f.write(new_content)
-        print("Successfully updated index.html")
-    except FileNotFoundError:
-        print(f"Error: {INDEX_FILE} not found.")
+    original = Path(INDEX_FILE).read_text(encoding="utf-8")
+    html = original
+    for name, fragment in render(load_bib_entries(BIB_FILE)).items():
+        start, end = f"<!-- {name}_START -->", f"<!-- {name}_END -->"
+        if html.count(start) != 1 or html.count(end) != 1:
+            raise ValueError(f"Expected one pair of {name} markers in {INDEX_FILE}")
+        left = html.index(start) + len(start)
+        right = html.index(end, left)
+        html = html[:left] + fragment + html[right:]
+    if html != original:
+        with open(INDEX_FILE, "w", encoding="utf-8", newline="\n") as output:
+            output.write(html)
+    print("Successfully updated index.html")
 
 
 if __name__ == "__main__":
