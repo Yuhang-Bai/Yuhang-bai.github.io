@@ -258,7 +258,7 @@ def paper_info(versions, used):
         "variants": variants,
         "title": normalize_spaces(strip_braces(primary["title"])),
         "url": first_value(ranked + ordered, "url"),
-        "year": first_value(ranked, "year"),
+        "year": strip_braces(primary.get("year", "")).strip(),
         "index": primary["_index"],
     }
 
@@ -268,7 +268,7 @@ def safe_url(value):
     return escape(value.strip()) if parts.scheme in {"http", "https"} and parts.netloc else ""
 
 
-def venue_html(entry, kind):
+def venue_html(entry, kind, link=""):
     conference = kind == "conferences"
     name = entry.get("booktitle" if conference else "journal", "")
     if conference:
@@ -281,6 +281,8 @@ def venue_html(entry, kind):
         volume += f'({entry["number"]})'
     pages = re.sub(r"-+", "–", entry.get("pages", ""))
     text = f"<em>{escape(strip_braces(name))}</em>"
+    if link:
+        text = f'<a href="{link}">{text}</a>'
     if volume:
         if conference:
             series = entry.get("series", "")
@@ -293,35 +295,44 @@ def venue_html(entry, kind):
         text += f" ({escape(year)})"
     if pages:
         text += ", " + escape(pages)
-    css = "venue conference" if conference else "venue"
-    return f'<div class="{css}">{text}.</div>'
+    return text
 
 
-def paper_html(paper, number, order):
+def paper_html(paper):
     versions = paper["variants"]
-    kinds = [k for k in ("journals", "conferences") if k in versions]
-    venues = "".join(venue_html(versions[k], k) for k in kinds)
-    title = escape(paper["title"])
     url = safe_url(paper["url"])
-    conference_url = safe_url(versions.get("conferences", {}).get("url", ""))
+    citations = []
+    for kind in ("journals", "conferences"):
+        if kind in versions:
+            version = versions[kind]
+            link = safe_url(version.get("url", ""))
+            citations.append(venue_html(version, kind, link if link != url else ""))
+
+    preprint = versions.get("preprints", {})
+    preprint_url = safe_url(preprint.get("url", ""))
+    if citations and preprint_url and preprint_url != url:
+        arxiv = re.search(r"arXiv:\s*(\S+)", preprint.get("note", ""), re.IGNORECASE)
+        label = f"arXiv:{arxiv[1]}" if arxiv else "Preprint"
+        if preprint.get("year"):
+            label += f' ({preprint["year"]})'
+        citations.append(f'<a class="preprint-link" href="{preprint_url}">{escape(label)}</a>')
+
+    venue = f'<p class="venue">{" &middot; ".join(citations)}.</p>' if citations else ""
+    title = escape(paper["title"])
     if url:
-        alt = f' data-conference="{conference_url}"' if conference_url and conference_url != url else ""
-        title = f'<a href="{url}"{alt}>{title}</a>'
+        title = f'<a href="{url}">{title}</a>'
     authors = format_authors(paper["names"])
-    if not kinds:
-        submitted = versions.get("manuscripts", {}).get("note", "").lower() == "submitted"
-        year = escape(paper["year"])
-        if year:
-            status = '<span class="status-text">Submitted, </span>' if submitted else ""
-            authors += f' <span class="status">({status}{year})</span>'
-        elif submitted:
-            authors += ' <span class="status status-text">(Submitted)</span>'
+    submitted = versions.get("manuscripts", {}).get("note", "").lower() == "submitted"
+    if submitted and not citations:
+        authors += ' <span class="status">(Submitted)</span>'
     people = escape("|".join(paper["names"]))
-    tags = " ".join(kinds) or "manuscripts"
     return (
-        f'<li class="paper" id="paper-{paper["slug"]}" data-n="{number}" data-kind="{tags}" '
-        f'data-subject="{paper["topic"]}" data-order="{order}" data-authors="{people}">'
-        f'<div><p class="title">{title}</p><p class="by">{authors}</p>{venues}</div></li>'
+        f'    <li class="paper" id="paper-{paper["slug"]}" '
+        f'data-subject="{paper["topic"]}" data-authors="{people}">\n'
+        f'      <p class="title">{title}</p>\n'
+        f'      <p class="by">{authors}</p>\n'
+        + (f"      {venue}\n" if venue else "")
+        + "    </li>"
     )
 
 
@@ -347,35 +358,38 @@ def render(entries):
 
     used = set()
     counts = Counter()
-    papers = {"unpublished": [], "published": []}
+    papers_by_year = defaultdict(list)
+    topics_with_papers = set()
     for versions in grouped.values():
         paper = paper_info(versions, used)
-        published = {"journals", "conferences"}.intersection(paper["variants"])
-        papers["published" if published else "unpublished"].append(paper)
+        year = paper["year"] if re.fullmatch(r"[1-9][0-9]{3}", paper["year"]) else ""
+        papers_by_year[year].append(paper)
+        topics_with_papers.add(paper["topic"])
         counts.update(name for name in set(paper["names"])
                       if normalize_name(name) != normalize_name(TARGET_AUTHOR))
 
     sections = []
-    topic_order = Counter()
-    for key, label in (("unpublished", "Preprints and submitted manuscripts"),
-                       ("published", "Published papers")):
-        group = papers[key]
-        if not group:
-            continue
-        group.sort(key=lambda p: (p["year"], "preprints" in p["variants"] and key == "unpublished",
-                                  p["index"]), reverse=True)
-        rows = []
-        for i, p in enumerate(group):
-            rows.append(paper_html(p, len(group) - i, topic_order[p["topic"]]))
-            topic_order[p["topic"]] += 1
+    for year, papers in sorted(papers_by_year.items(), reverse=True):
+        papers.sort(key=lambda paper: paper["index"], reverse=True)
+        rows = "\n".join(paper_html(paper) for paper in papers)
+        label = year or "Undated"
+        year_id = f'year-{year or "undated"}'
         sections.append(
-            f'<section class="pub-group" id="{key}"><h3>{label}</h3><ol class="paperlist">'
-            + "\n".join(rows) + "</ol></section>"
+            f'<section class="pub-group" id="{year_id}">\n'
+            f'  <h3>{label}</h3>\n'
+            '  <ul class="paperlist" role="list">\n'
+            f"{rows}\n"
+            "  </ul>\n"
+            "</section>"
         )
 
     topics = "".join(f'<a href="#{key}">{escape(label)}</a>'
-                     for key, label in TOPICS.items() if topic_order[key])
-    return {"PUBS": "\n".join(sections), "COLLAB": collaborators_html(counts), "TOPICS": topics}
+                     for key, label in TOPICS.items() if key in topics_with_papers)
+    return {
+        "PUBS": "\n" + "\n".join(sections) + "\n",
+        "COLLAB": collaborators_html(counts),
+        "TOPICS": topics,
+    }
 
 
 def main():

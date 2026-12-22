@@ -56,11 +56,11 @@ h1 span{font:400 .54em/1.25 "Kaiti SC",KaiTi,STKaiti,"Songti SC",SimSun,serif;le
 h2{font-size:1.95rem;letter-spacing:-.03em}
 h3{font-size:1.35rem;letter-spacing:-.01em}
 .wrap{width:min(69rem,calc(100% - 7rem));margin:auto}
-header,nav,.heading,.views,footer{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between}
+header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between}
 header{padding:2.15rem 0 1.52rem;gap:1rem;border-bottom:1px solid var(--r)}
 nav{gap:1.8rem;font-weight:500}
 nav a{color:var(--mid);line-height:2.3}
-nav a[aria-current],.views [aria-current]{color:var(--h);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.49rem;text-decoration-thickness:2px}
+nav a[aria-current]{color:var(--h);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.49rem;text-decoration-thickness:2px}
 button{cursor:pointer;color:var(--mid);font-size:1.22rem;border:0;background:none;padding:.35rem;display:flex;align-items:center}
 button:hover{color:var(--a)}
 button svg{width:1.18rem;height:1.18rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
@@ -88,43 +88,28 @@ main section[id]{scroll-margin-top:1.2rem}
 .person small{font-size:.88em;color:var(--mid)}
 
 #coauthors .person{display:inline-block;white-space:nowrap}
-.heading{gap:.9rem}
-.views{gap:1.4rem;font-size:1rem;font-weight:500}
-.view{margin-top:1.15rem}
-.jump{display:flex;flex-wrap:wrap;gap:.3rem 1.35rem;font-size:.97rem}
-.pub-group{margin-top:1.5rem}
-.paperlist{margin-top:1rem;list-style:none;counter-reset:paper}
-.paper{display:grid;grid-template-columns:2.4rem minmax(0,1fr);gap:.28rem;counter-increment:paper;padding:.27rem 0 .97rem}
-.paper:before{content:"[" attr(data-n) "]";color:var(--mid);font-size:.9rem;line-height:1.85;font-variant-numeric:tabular-nums}
+.publication-selection{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1rem;margin-top:1.25rem}
+.publication-selection a{font-size:.94rem}
+.pub-group{margin-top:1.5rem;padding-top:1.15rem}
+.paperlist{margin-top:.9rem;list-style:none}
+.paper{padding:.2rem 0 1.2rem;scroll-margin-top:1.5rem;overflow-wrap:anywhere}
 .paper:last-child{padding-bottom:0}
 .paper .title{font:400 1.14rem/1.42 var(--f);letter-spacing:-.004em;text-wrap:pretty}
 .paper .by{color:var(--fg);margin-top:.12rem;font-size:.97rem}
 .paper .by strong{font-weight:600}
 
 .venue{font: .96rem/1.55 var(--s);margin-top:.16rem;color:var(--mid)}
+.preprint-link{white-space:nowrap}
 .status{color:var(--mid)}
-#unpublished .status-text{display:none}
-#conferences .paper>div{display:flex;flex-direction:column}
-#conferences .venue:not(.conference){order:1}
 .paper .title a{color:var(--a)}
-.paper,.paper *{min-width:0}
-.paper{padding:.2rem 0 1.2rem;scroll-margin-top:1.5rem}
-.jump a[aria-current]{color:var(--h);font-weight:600}
-#types .pub-group:first-child:last-child h3{display:none}
-#types .pub-group:first-child:last-child{padding-top:.55rem}
-#topics .pub-group{scroll-margin-top:0}
 .paper:target{background:var(--alt)}
 #publications{scroll-margin-top:1.4rem}
 footer{border-top:1px solid var(--r);margin:2rem 0 0;padding:1.18rem 0 2.1rem;font-size:.93rem;color:var(--mid);gap:.65rem 1rem}
 @media(max-width:1020px){.wrap{width:calc(100% - 4.5rem)}.layout{grid-template-columns:14.2rem minmax(0,1fr);gap:2.45rem}nav{gap:1.3rem}h1{font-size:2.2rem}.about p{font-size:1.1rem}.person{white-space:normal}}
 @media(max-width:840px){.wrap{width:min(43rem,calc(100% - 3rem))}header{align-items:start;flex-direction:column;gap:.7rem;padding:1.55rem 0 .85rem;position:relative}nav{gap:1.4rem;justify-content:start;font-size:.96rem}nav button{position:absolute;right:0;top:1.9rem}.layout{display:flex;flex-direction:column;gap:1.65rem;padding:1.45rem 0 0}main{order:1}aside{order:2}.side{display:grid;grid-template-columns:1.15fr 1fr;border-top:1px solid var(--r);padding-top:1.5rem;gap:1.5rem 2rem}aside section+section{border:none;margin:0;padding:0}.home>section+section{margin-top:1.5rem;padding-top:1.4rem}.person{white-space:nowrap}.about p{font-size:1.135rem;line-height:1.6}.contact-mobile{display:flex!important;gap:1rem;flex-wrap:wrap;margin-top:.85rem;font-size:.95rem}.side .contact{display:none}h2{font-size:1.68rem}}
-@media(max-width:530px){.wrap{width:calc(100% - 2.35rem)}h1{font-size:2.12rem}nav{font-size:.91rem;gap:.3rem 1rem}.side{grid-template-columns:1fr}.paper{grid-template-columns:1.85rem minmax(0,1fr)}.paper .title{font-size:1.08rem}.paper .by{font-size:.955rem}.about p{font-size:1.08rem}.contact-mobile{font-size:.92rem;gap:.35rem 1rem}.views{font-size:.94rem;gap:1.05rem}.jump{font-size:.94rem;gap:.3rem .95rem}.person{white-space:normal}}
+@media(max-width:530px){.wrap{width:calc(100% - 2.35rem)}h1{font-size:2.12rem}nav{font-size:.91rem;gap:.3rem 1rem}.side{grid-template-columns:1fr}.paper .title{font-size:1.08rem}.paper .by{font-size:.955rem}.about p{font-size:1.08rem}.contact-mobile{font-size:.92rem;gap:.35rem 1rem}.person{white-space:normal}}
 @media(max-width:390px){nav{gap:.1rem .7rem;font-size:.88rem}h1{font-size:1.93rem}nav button{top:1.6rem}}
-@media(max-width:530px){
-#type-links{display:grid;grid-template-columns:auto 1fr;gap:.48rem 1.3rem}
-#type-links a{width:fit-content}
-}
-@media print{.wrap{width:100%;color:black}nav,.views,.jump,.side,footer{display:none}.layout{display:block}.paper{break-inside:avoid}}
+@media print{.wrap{width:100%;color:black}nav,.publication-selection a,.side,footer{display:none}.layout{display:block}.paper{break-inside:avoid}}
 </style>
 <script>try{document.documentElement.dataset.mode=localStorage.getItem('yb-academic')||(matchMedia('(prefers-color-scheme: dark)').matches?'night':'day')}catch{}</script>
 </head>
@@ -175,27 +160,106 @@ footer{border-top:1px solid var(--r);margin:2rem 0 0;padding:1.18rem 0 2.1rem;fo
     </section>
   </div>
   <section id="publications">
-    <div class="heading"><h2>Publications</h2><div class="views" aria-label="Bibliography views" hidden><a href="#publications">By type</a><a href="#topics">By topic</a></div></div>
-    <div class="view">
-      <div class="jump" id="type-links" hidden><a href="#publications">All</a><a href="#manuscripts">Preprints &amp; manuscripts</a><a href="#journals">Journal articles</a><a href="#conferences">Conference papers</a></div>
-      <div class="jump" id="topic-links" hidden><!-- TOPICS_START --><a href="#approximation">Approximation algorithms</a><a href="#matroids">Matroid theory</a><a href="#random">Random graph theory</a><a href="#algorithms">Graph algorithms and complexity</a><a href="#extremal">Extremal combinatorics</a><!-- TOPICS_END --></div>
-      <div id="types"><!-- PUBS_START --><section class="pub-group" id="unpublished"><h3>Preprints and submitted manuscripts</h3><ol class="paperlist"><li class="paper" id="paper-exchange" data-n="8" data-kind="manuscripts" data-subject="matroids" data-order="0" data-authors="Yuhang Bai|Shenggui Zhang"><div><p class="title"><a href="https://arxiv.org/abs/2612.05473">Exchange distance of basis sequences in split matroids</a></p><p class="by"><strong>Yuhang Bai</strong>, Shenggui Zhang <span class="status">(<span class="status-text">Submitted, </span>2026)</span></p></div></li>
-<li class="paper" id="paper-joins" data-n="7" data-kind="manuscripts" data-subject="matroids" data-order="1" data-authors="Yuhang Bai|Kristóf Bérczi|Chaitanya Nalam"><div><p class="title"><a href="https://arxiv.org/abs/2608.01059">Joins and ear decompositions beyond graphic matroids</a></p><p class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi, Chaitanya Nalam <span class="status">(<span class="status-text">Submitted, </span>2026)</span></p></div></li>
-<li class="paper" id="paper-trees" data-n="6" data-kind="manuscripts" data-subject="algorithms" data-order="0" data-authors="Yuhang Bai|Kristóf Bérczi"><div><p class="title"><a href="https://arxiv.org/abs/2604.11326v2">Above-Guarantee Algorithm for Properly Colored Trees</a></p><p class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi <span class="status">(<span class="status-text">Submitted, </span>2026)</span></p></div></li>
-<li class="paper" id="paper-triangles" data-n="5" data-kind="manuscripts" data-subject="random" data-order="0" data-authors="Yuhang Bai|Gyula O.H. Katona|Zixuan Yang"><div><p class="title"><a href="https://arxiv.org/abs/2602.22782">Most probably trangle-free graphs</a></p><p class="by"><strong>Yuhang Bai</strong>, Gyula O.H. Katona, Zixuan Yang <span class="status">(<span class="status-text">Submitted, </span>2026)</span></p></div></li>
-<li class="paper" id="paper-average" data-n="4" data-kind="manuscripts" data-subject="extremal" data-order="0" data-authors="Yuhang Bai|Binlong Li|Shenggui Zhang"><div><p class="title">Average color degree thresholds for properly colored and rainbow trees</p><p class="by"><strong>Yuhang Bai</strong>, Binlong Li, Shenggui Zhang <span class="status">(<span class="status-text">Submitted, </span>2026)</span></p></div></li>
-<li class="paper" id="paper-counting" data-n="3" data-kind="manuscripts" data-subject="extremal" data-order="1" data-authors="Yuhang Bai|Xiying Yuan|Junpeng Zhou"><div><p class="title">Counting subgraphs in hypergraphs of given size: a Kruskal–Katona theorem with bounded matching number</p><p class="by"><strong>Yuhang Bai</strong>, Xiying Yuan, Junpeng Zhou <span class="status">(<span class="status-text">Submitted, </span>2026)</span></p></div></li>
-<li class="paper" id="paper-degree" data-n="2" data-kind="manuscripts" data-subject="approximation" data-order="0" data-authors="Yuhang Bai|Kristóf Bérczi|Johanna K. Siemelink"><div><p class="title"><a href="https://arxiv.org/abs/2511.18263">Approximating maximum properly colored forests via degree bounded independent sets</a></p><p class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi, Johanna K. Siemelink <span class="status">(<span class="status-text">Submitted, </span>2025)</span></p></div></li>
-<li class="paper" id="paper-thresholds" data-n="1" data-kind="manuscripts" data-subject="random" data-order="1" data-authors="Yuhang Bai|Shenggui Zhang"><div><p class="title">Properly colored thresholds</p><p class="by"><strong>Yuhang Bai</strong>, Shenggui Zhang <span class="status status-text">(Submitted)</span></p></div></li></ol></section>
-<section class="pub-group" id="published"><h3>Published papers</h3><ol class="paperlist"><li class="paper" id="paper-berge" data-n="6" data-kind="journals" data-subject="extremal" data-order="2" data-authors="Xiamiao Zhao|Zixuan Yang|Yichen Wang|Yuhang Bai|Junpeng Zhou"><div><p class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0012365X26005649">On Turán-type problems for Berge matchings</a></p><p class="by">Xiamiao Zhao, Zixuan Yang, Yichen Wang, <strong>Yuhang Bai</strong>, Junpeng Zhou</p><div class="venue"><em>Discrete Mathematics</em> 350(3) (2027), 115540.</div></div></li>
-<li class="paper" id="paper-turan" data-n="5" data-kind="journals" data-subject="extremal" data-order="3" data-authors="Yichen Wang|Zixuan Yang|Xiamiao Zhao|Yuhang Bai|Junpeng Zhou"><div><p class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0012365X26004279">The Turán number of Berge matchings</a></p><p class="by">Yichen Wang, Zixuan Yang, Xiamiao Zhao, <strong>Yuhang Bai</strong>, Junpeng Zhou</p><div class="venue"><em>Discrete Mathematics</em> 350(1) (2027), 115403.</div></div></li>
-<li class="paper" id="paper-forests" data-n="4" data-kind="journals conferences" data-subject="approximation" data-order="1" data-authors="Yuhang Bai|Kristóf Bérczi|Gergely Csáji|Tamás Schwarcz"><div><p class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0195669825001581" data-conference="https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2024.14">Approximating maximum-size properly colored forests</a></p><p class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi, Gergely Csáji, Tamás Schwarcz</p><div class="venue"><em>European Journal of Combinatorics</em> 132 (2026), 104269.</div><div class="venue conference"><em>ESA 2024</em>, LIPIcs 308, 14:1–14:18.</div></div></li>
-<li class="paper" id="paper-parameterized" data-n="3" data-kind="journals" data-subject="algorithms" data-order="1" data-authors="Yuhang Bai|Shenggui Zhang|Yandong Bai|Jianhua Tu"><div><p class="title"><a href="https://www.sciencedirect.com/science/article/abs/pii/S0166218X26003094">The parameterized complexity of the properly colored spanning tree problem</a></p><p class="by"><strong>Yuhang Bai</strong>, Shenggui Zhang, Yandong Bai, Jianhua Tu</p><div class="venue"><em>Discrete Applied Mathematics</em> 392 (2026), 89–101.</div></div></li>
-<li class="paper" id="paper-spanning" data-n="2" data-kind="journals" data-subject="algorithms" data-order="2" data-authors="Yanni Dong|Hajo Broersma|Yuhang Bai|Shenggui Zhang"><div><p class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0166218X24000167">The complexity of spanning tree problems involving graphical indices</a></p><p class="by">Yanni Dong, Hajo Broersma, <strong>Yuhang Bai</strong>, Shenggui Zhang</p><div class="venue"><em>Discrete Applied Mathematics</em> 347 (2024), 143–154.</div></div></li>
-<li class="paper" id="paper-euler" data-n="1" data-kind="journals" data-subject="algorithms" data-order="3" data-authors="Yuhang Bai|Zhiwei Guo|Shenggui Zhang|Yandong Bai"><div><p class="title"><a href="https://link.springer.com/article/10.1007/s10878-023-01005-w">Linear amortized time enumeration algorithms for compatible Euler trails in edge-colored graphs</a></p><p class="by"><strong>Yuhang Bai</strong>, Zhiwei Guo, Shenggui Zhang, Yandong Bai</p><div class="venue"><em>Journal of Combinatorial Optimization</em> 45(2) (2023), 73.</div></div></li></ol></section><!-- PUBS_END --></div>
-      <div id="topics" hidden></div>
-      <section id="byauthor" class="pub-group" hidden><h3 id="person"></h3><ol id="selected" class="paperlist"></ol></section>
+    <h2>Publications</h2>
+    <div class="publication-selection" hidden>
+      <p id="publication-selection-title"></p>
+      <a href="#publications">All papers</a>
     </div>
+    <template id="publication-topics"><!-- TOPICS_START --><a href="#approximation">Approximation algorithms</a><a href="#matroids">Matroid theory</a><a href="#random">Random graph theory</a><a href="#algorithms">Graph algorithms and complexity</a><a href="#extremal">Extremal combinatorics</a><!-- TOPICS_END --></template>
+    <div id="publication-list"><!-- PUBS_START -->
+<section class="pub-group" id="year-2027">
+  <h3>2027</h3>
+  <ul class="paperlist" role="list">
+    <li class="paper" id="paper-berge" data-subject="extremal" data-authors="Xiamiao Zhao|Zixuan Yang|Yichen Wang|Yuhang Bai|Junpeng Zhou">
+      <p class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0012365X26005649">On Turán-type problems for Berge matchings</a></p>
+      <p class="by">Xiamiao Zhao, Zixuan Yang, Yichen Wang, <strong>Yuhang Bai</strong>, Junpeng Zhou</p>
+      <p class="venue"><em>Discrete Mathematics</em> 350(3) (2027), 115540.</p>
+    </li>
+    <li class="paper" id="paper-turan" data-subject="extremal" data-authors="Yichen Wang|Zixuan Yang|Xiamiao Zhao|Yuhang Bai|Junpeng Zhou">
+      <p class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0012365X26004279">The Turán number of Berge matchings</a></p>
+      <p class="by">Yichen Wang, Zixuan Yang, Xiamiao Zhao, <strong>Yuhang Bai</strong>, Junpeng Zhou</p>
+      <p class="venue"><em>Discrete Mathematics</em> 350(1) (2027), 115403 &middot; <a class="preprint-link" href="https://arxiv.org/abs/2510.05422v2">arXiv:2510.05422v2 (2026)</a>.</p>
+    </li>
+  </ul>
+</section>
+<section class="pub-group" id="year-2026">
+  <h3>2026</h3>
+  <ul class="paperlist" role="list">
+    <li class="paper" id="paper-exchange" data-subject="matroids" data-authors="Yuhang Bai|Shenggui Zhang">
+      <p class="title"><a href="https://arxiv.org/abs/2612.05473">Exchange distance of basis sequences in split matroids</a></p>
+      <p class="by"><strong>Yuhang Bai</strong>, Shenggui Zhang <span class="status">(Submitted)</span></p>
+    </li>
+    <li class="paper" id="paper-average" data-subject="extremal" data-authors="Yuhang Bai|Binlong Li|Shenggui Zhang">
+      <p class="title">Average color degree thresholds for properly colored and rainbow trees</p>
+      <p class="by"><strong>Yuhang Bai</strong>, Binlong Li, Shenggui Zhang <span class="status">(Submitted)</span></p>
+    </li>
+    <li class="paper" id="paper-joins" data-subject="matroids" data-authors="Yuhang Bai|Kristóf Bérczi|Chaitanya Nalam">
+      <p class="title"><a href="https://arxiv.org/abs/2608.01059">Joins and ear decompositions beyond graphic matroids</a></p>
+      <p class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi, Chaitanya Nalam <span class="status">(Submitted)</span></p>
+    </li>
+    <li class="paper" id="paper-counting" data-subject="extremal" data-authors="Yuhang Bai|Xiying Yuan|Junpeng Zhou">
+      <p class="title">Counting subgraphs in hypergraphs of given size: a Kruskal–Katona theorem with bounded matching number</p>
+      <p class="by"><strong>Yuhang Bai</strong>, Xiying Yuan, Junpeng Zhou <span class="status">(Submitted)</span></p>
+    </li>
+    <li class="paper" id="paper-trees" data-subject="algorithms" data-authors="Yuhang Bai|Kristóf Bérczi">
+      <p class="title"><a href="https://arxiv.org/abs/2604.11326v2">Above-Guarantee Algorithm for Properly Colored Trees</a></p>
+      <p class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi <span class="status">(Submitted)</span></p>
+    </li>
+    <li class="paper" id="paper-forests" data-subject="approximation" data-authors="Yuhang Bai|Kristóf Bérczi|Gergely Csáji|Tamás Schwarcz">
+      <p class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0195669825001581">Approximating maximum-size properly colored forests</a></p>
+      <p class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi, Gergely Csáji, Tamás Schwarcz</p>
+      <p class="venue"><em>European Journal of Combinatorics</em> 132 (2026), 104269 &middot; <a href="https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2024.14"><em>ESA 2024</em></a>, LIPIcs 308, 14:1–14:18 &middot; <a class="preprint-link" href="https://arxiv.org/abs/2402.00834">arXiv:2402.00834 (2024)</a>.</p>
+    </li>
+    <li class="paper" id="paper-parameterized" data-subject="algorithms" data-authors="Yuhang Bai|Shenggui Zhang|Yandong Bai|Jianhua Tu">
+      <p class="title"><a href="https://www.sciencedirect.com/science/article/abs/pii/S0166218X26003094">The parameterized complexity of the properly colored spanning tree problem</a></p>
+      <p class="by"><strong>Yuhang Bai</strong>, Shenggui Zhang, Yandong Bai, Jianhua Tu</p>
+      <p class="venue"><em>Discrete Applied Mathematics</em> 392 (2026), 89–101.</p>
+    </li>
+    <li class="paper" id="paper-triangles" data-subject="random" data-authors="Yuhang Bai|Gyula O.H. Katona|Zixuan Yang">
+      <p class="title"><a href="https://arxiv.org/abs/2602.22782">Most probably trangle-free graphs</a></p>
+      <p class="by"><strong>Yuhang Bai</strong>, Gyula O.H. Katona, Zixuan Yang <span class="status">(Submitted)</span></p>
+    </li>
+  </ul>
+</section>
+<section class="pub-group" id="year-2025">
+  <h3>2025</h3>
+  <ul class="paperlist" role="list">
+    <li class="paper" id="paper-degree" data-subject="approximation" data-authors="Yuhang Bai|Kristóf Bérczi|Johanna K. Siemelink">
+      <p class="title"><a href="https://arxiv.org/abs/2511.18263">Approximating maximum properly colored forests via degree bounded independent sets</a></p>
+      <p class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi, Johanna K. Siemelink <span class="status">(Submitted)</span></p>
+    </li>
+  </ul>
+</section>
+<section class="pub-group" id="year-2024">
+  <h3>2024</h3>
+  <ul class="paperlist" role="list">
+    <li class="paper" id="paper-spanning" data-subject="algorithms" data-authors="Yanni Dong|Hajo Broersma|Yuhang Bai|Shenggui Zhang">
+      <p class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0166218X24000167">The complexity of spanning tree problems involving graphical indices</a></p>
+      <p class="by">Yanni Dong, Hajo Broersma, <strong>Yuhang Bai</strong>, Shenggui Zhang</p>
+      <p class="venue"><em>Discrete Applied Mathematics</em> 347 (2024), 143–154.</p>
+    </li>
+  </ul>
+</section>
+<section class="pub-group" id="year-2023">
+  <h3>2023</h3>
+  <ul class="paperlist" role="list">
+    <li class="paper" id="paper-euler" data-subject="algorithms" data-authors="Yuhang Bai|Zhiwei Guo|Shenggui Zhang|Yandong Bai">
+      <p class="title"><a href="https://link.springer.com/article/10.1007/s10878-023-01005-w">Linear amortized time enumeration algorithms for compatible Euler trails in edge-colored graphs</a></p>
+      <p class="by"><strong>Yuhang Bai</strong>, Zhiwei Guo, Shenggui Zhang, Yandong Bai</p>
+      <p class="venue"><em>Journal of Combinatorial Optimization</em> 45(2) (2023), 73.</p>
+    </li>
+  </ul>
+</section>
+<section class="pub-group" id="year-undated">
+  <h3>Undated</h3>
+  <ul class="paperlist" role="list">
+    <li class="paper" id="paper-thresholds" data-subject="random" data-authors="Yuhang Bai|Shenggui Zhang">
+      <p class="title">Properly colored thresholds</p>
+      <p class="by"><strong>Yuhang Bai</strong>, Shenggui Zhang <span class="status">(Submitted)</span></p>
+    </li>
+  </ul>
+</section>
+<!-- PUBS_END --></div>
   </section>
 </main>
 </div>
@@ -208,85 +272,63 @@ function sync(){mode.setAttribute('aria-pressed',String(root.dataset.mode==='nig
 mode.onclick=()=>{root.dataset.mode=root.dataset.mode==='night'?'day':'night';sync();try{localStorage.setItem('yb-academic',root.dataset.mode)}catch{}};
 sync();
 
-// Keep a single copy of every paper when switching between views.
-const allPapers=Array.from(document.querySelectorAll('.paper'));
-const originalGroups=Array.from(q('#types').children).map(section=>({
-  id:section.id,title:section.querySelector('h3').textContent,rows:Array.from(section.querySelectorAll('li.paper'))
-}));
-const topics=Array.from(document.querySelectorAll('#topic-links a')).map(a=>({
-  id:a.hash.slice(1),title:a.textContent,
-  rows:allPapers.filter(el=>el.dataset.subject===a.hash.slice(1)).sort((a,b)=>a.dataset.order-b.dataset.order)
-}));
-const filters=Array.from(document.querySelectorAll('#type-links a')).map(a=>({id:a.hash.slice(1),title:a.textContent}));
-q('.views').hidden=false;
-const variantLinks=allPapers.flatMap(row=>Array.from(row.querySelectorAll('.title a[data-conference]'),a=>({a,journal:a.href})));
-function fill(list,rows){
-  rows.forEach((row,i)=>{row.dataset.n=rows.length-i});
-  list.replaceChildren(...rows);
-}
-function group({id,title,rows}){
-  const box=document.createElement('section'),h=document.createElement('h3'),list=document.createElement('ol');
-  box.id=id;box.className='pub-group';
-  h.textContent=title;
-  list.className='paperlist';
-  fill(list,rows);
-  box.append(h,list);
-  return box;
-}
-function displayPage(){
-  const hash=location.hash.slice(1);
-  const person=hash.startsWith('with-') && document.getElementById(hash);
-  const paper=allPapers.find(el=>el.id===hash);
-  const topic=topics.find(t=>t.id===hash);
-  const filter=filters.find(f=>f.id===hash && f.id!=='publications');
-  const byTopic=!!paper || !!topic || hash==='topics';
-  const papers=!!person || !!paper || !!filter || byTopic || ['publications','types','unpublished','published'].includes(hash);
-  q('#home').hidden=papers;
-  q('#publications').hidden=!papers;
-  q('#type-links').hidden=q('#types').hidden=byTopic||!!person;
-  q('#topic-links').hidden=q('#topics').hidden=!byTopic;
-  q('#byauthor').hidden=!person;
-  q('#selected').replaceChildren();
-  for(const {a,journal} of variantLinks){
-    a.href = filter?.id==='conferences' ? a.dataset.conference : journal;
+const publicationSections = Array.from(
+  document.querySelectorAll('#publication-list > .pub-group'),
+  section => ({section, papers: Array.from(section.querySelectorAll('.paper'))})
+);
+const topics = new Map(Array.from(
+  q('#publication-topics').content.querySelectorAll('a'),
+  link => [link.getAttribute('href').slice(1), link.textContent]
+));
+const publicationHashes = new Set([
+  'publications', 'types', 'topics', 'unpublished', 'published', 'manuscripts', 'journals', 'conferences'
+]);
+
+function displayPage() {
+  const hash = location.hash.slice(1);
+  const target = document.getElementById(hash);
+  const author = hash.startsWith('with-') && target ? target.textContent.trim() : '';
+  const topic = topics.get(hash);
+  const publicationAnchor = target?.matches('#publication-list > .pub-group, #publication-list .paper');
+  const showingPapers = Boolean(author || topic || publicationAnchor || publicationHashes.has(hash));
+
+  q('#home').hidden = showingPapers;
+  q('#publications').hidden = !showingPapers;
+  q('.publication-selection').hidden = !(author || topic);
+  q('#publication-selection-title').textContent = author ? 'Joint work with ' + author : (topic || '');
+
+  for (const {section, papers} of publicationSections) {
+    for (const paper of papers) {
+      paper.hidden = author
+        ? !paper.dataset.authors.split('|').includes(author)
+        : Boolean(topic && paper.dataset.subject !== hash);
+    }
+    section.hidden = papers.every(paper => paper.hidden);
   }
-  q('#types').replaceChildren();
-  q('#topics').replaceChildren();
-  if(person){
-    const nm=person.textContent.trim();
-    q('#person').textContent='Joint work with '+nm;
-    fill(q('#selected'),allPapers.filter(i=>i.dataset.authors.split('|').includes(nm)));
-  }else if(byTopic){
-    q('#topics').replaceChildren(...topics.map(group));
-  }else if(filter){
-    const rows=allPapers.filter(r=>r.dataset.kind.split(' ').includes(filter.id));
-    q('#types').append(group({...filter,rows}));
-  }else{
-    q('#types').replaceChildren(...originalGroups.map(group));
+
+  const current = showingPapers ? '#publications' : '#about';
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.hash === current) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   }
-  const here=papers?'publications':'about';
-  for(const a of document.querySelectorAll('nav a,.views a,.jump a')){
-    let current=here;
-    if(a.closest('.views')) current=person?'':byTopic?'topics':'publications';
-    if(a.closest('#type-links')) current=filter?filter.id:'publications';
-    if(a.closest('#topic-links')) current=topic?topic.id:'';
-    if(a.hash==='#'+current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+  q('#totop').href = author || topic ? location.hash : current;
+  document.title = (showingPapers ? 'Publications · ' : '') + 'Yuhang Bai · 白育航';
+  if (target && (publicationAnchor || hash === 'coauthors')) {
+    target.scrollIntoView({block: 'start'});
+  } else {
+    window.scrollTo(0, 0);
   }
-  q('#totop').href=person||filter?location.hash:byTopic?'#topics':papers?'#publications':'#about';
-  document.title=(papers?'Publications · ':'')+'Yuhang Bai · 白育航';
-  if(paper||topic||['coauthors','published','unpublished'].includes(hash)){
-    document.getElementById(hash).scrollIntoView({block:'start'});
-  }else window.scrollTo(0,0);
 }
-window.addEventListener('hashchange',displayPage);
-document.addEventListener('click',ev=>{
-  const a=ev.target.closest('a[href^="#"]');
-  if (a && a.hash===location.hash && !ev.ctrlKey && !ev.metaKey){
-    ev.preventDefault(); displayPage();
+window.addEventListener('hashchange', displayPage);
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (link && link.hash === location.hash && !event.ctrlKey && !event.metaKey) {
+    event.preventDefault();
+    if (link.id === 'totop') window.scrollTo(0, 0);
+    else displayPage();
   }
 });
-window.addEventListener('pageshow',displayPage);
-q('#totop').addEventListener('click',e=>{if(e.currentTarget.hash===location.hash){e.preventDefault();window.scrollTo(0,0)}});
+window.addEventListener('pageshow', displayPage);
 displayPage();
 </script>
 </body>
