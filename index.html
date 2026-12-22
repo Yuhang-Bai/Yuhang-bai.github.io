@@ -80,7 +80,8 @@ aside section+section{padding-top:1.4rem;margin-top:1.45rem;border-top:1px solid
 .about p a{border-bottom:1px solid color-mix(in srgb,var(--a) 30%,transparent)}
 .about p a:hover{border-color:var(--a);text-decoration:none}
 main section[id]{scroll-margin-top:1.2rem}
-.home>section+section,.pub-group{margin-top:2rem;padding-top:1.65rem;border-top:1px solid var(--r)}
+.home>section+section{margin-top:2.45rem;padding-top:1.85rem;border-top:1px solid var(--r)}
+.home>section>h2,.publication-heading>h2{padding-inline-start:.65rem;border-inline-start:3px solid var(--accent)}
 #coauthors p{display:flex;flex-wrap:wrap;line-height:1.85;font-size:1rem;gap:.15rem 1.12rem;margin-top:.85rem}
 .person{white-space:nowrap}
 .person a{color:var(--a)}
@@ -93,12 +94,26 @@ main section[id]{scroll-margin-top:1.2rem}
 .publication-views a,.publication-topics a{line-height:1.5}
 .publication-topics{margin-top:1.2rem}
 .publication-selection{margin-top:1.15rem;color:var(--mid)}
-.pub-group{margin-top:1.5rem;padding-top:1.15rem}
+.pub-group{margin-top:1.4rem}
+.pub-group:not([hidden])~.pub-group{margin-top:clamp(1.9rem,4vw,2.5rem)}
+.pub-group>h3,.thesis>h3{font:600 1.04rem/1.4 var(--s);letter-spacing:0}
+.pub-group>h3{
+  padding:.6rem .85rem;
+  background:var(--alt);
+  border-bottom:1px solid var(--r);
+}
 .paperlist{margin-top:.9rem;list-style:none}
 .paper{padding:.2rem 0 1.2rem;scroll-margin-top:1.5rem;overflow-wrap:anywhere}
 .paper:last-child{padding-bottom:0}
 .paper .title,.thesis-title{font:400 1.14rem/1.42 var(--f);letter-spacing:-.004em;text-wrap:pretty}
-.thesis-title{margin-top:.9rem}
+.thesis{
+  margin-top:clamp(1.9rem,4vw,2.5rem);
+  padding:1rem 1.1rem 1.15rem;
+  background:var(--alt);
+  border:1px solid var(--r);
+  border-inline-start:3px solid var(--accent);
+}
+.thesis-title{margin-top:.5rem;text-wrap:balance}
 .paper .by{color:var(--fg);margin-top:.12rem;font-size:.97rem}
 .paper .by strong{font-weight:600}
 
@@ -140,9 +155,11 @@ footer{border-top:1px solid var(--r);margin:2rem 0 0;padding:1.18rem 0 2.1rem;fo
     </section>
     <section>
       <h2>Research interests</h2>
-      <ul><li><a href="#matroids">Matroid optimization</a></li>
-      <li><a href="#random">Random graph theory</a></li>
-      <li><a href="#extremal">Extremal graph theory</a></li></ul>
+      <ul>
+        <li>Approximation algorithms</li>
+        <li><a href="#matroids">Matroid theory</a></li>
+        <li><a href="#random">Random graph theory</a></li>
+      </ul>
     </section>
     <section>
       <h2>Links</h2>
@@ -263,9 +280,9 @@ footer{border-top:1px solid var(--r);margin:2rem 0 0;padding:1.18rem 0 2.1rem;fo
 </section>
 <!-- PUBS_END --></div>
     <div id="publication-topic-list" hidden></div>
-    <section class="pub-group" id="doctoral-thesis">
-      <h3>Doctoral thesis</h3>
-      <p class="thesis-title"><cite>ON THE EXISTENCE AND ALGORITHMS FOR PROPERLY COLORED SPANNING TREES IN EDGE-COLORED GRAPHS</cite></p>
+    <section class="thesis" id="doctoral-thesis">
+      <h3>Thesis</h3>
+      <p class="thesis-title"><cite>On the Existence and Algorithms for Properly Colored Spanning Trees in Edge-Colored Graphs</cite></p>
     </section>
   </section>
 </main>
