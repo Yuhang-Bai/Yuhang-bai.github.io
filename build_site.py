@@ -183,28 +183,26 @@ def work_key(entry):
 # Stable fragment identifiers and topics for existing entries. New papers can
 # set "topic" and optionally "slug" in the .bib file without editing Python.
 TOPICS = {
-    "approximation": "Approximation algorithms",
-    "matroids": "Matroid theory",
+    "matroids": "Matroid optimization",
     "random": "Random graph theory",
-    "algorithms": "Graph algorithms and complexity",
-    "extremal": "Extremal combinatorics",
-    "other": "Other papers",
+    "extremal": "Extremal graph theory",
 }
+TOPIC_ALIASES = {"approximation": "matroids", "algorithms": "matroids"}
 PAPER_DEFAULTS = {
     "bai2026basis_sequences": ("exchange", "matroids"),
     "bai2026joins": ("joins", "matroids"),
-    "bai2026above_guarantee": ("trees", "algorithms"),
+    "bai2026above_guarantee": ("trees", "matroids"),
     "bai2026most_journal": ("triangles", "random"),
     "bai2026average_color_degree": ("average", "extremal"),
     "bai2026Kruskal_Katona": ("counting", "extremal"),
-    "bai2025approximating_degree_journal": ("degree", "approximation"),
+    "bai2025approximating_degree_journal": ("degree", "matroids"),
     "bai2024properly_thresholds": ("thresholds", "random"),
     "zhao2026turan_journal": ("berge", "extremal"),
     "wang2025turan_journal": ("turan", "extremal"),
-    "bai2026approximating_journal": ("forests", "approximation"),
-    "bai2024parameterized": ("parameterized", "algorithms"),
-    "dong2024complexity": ("spanning", "algorithms"),
-    "bai2023linear": ("euler", "algorithms"),
+    "bai2026approximating_journal": ("forests", "matroids"),
+    "bai2024parameterized": ("parameterized", "matroids"),
+    "dong2024complexity": ("spanning", "matroids"),
+    "bai2023linear": ("euler", "matroids"),
 }
 
 
@@ -249,12 +247,13 @@ def paper_info(versions, used):
     year = strip_braces(primary.get("year", "")).strip()
     slug, topic = next(
         (PAPER_DEFAULTS[e["ID"]] for e in versions if e["ID"] in PAPER_DEFAULTS),
-        (versions[0]["ID"], "other"),
+        (versions[0]["ID"], ""),
     )
     topic = first_value(ranked + ordered, "topic", topic).lower()
+    topic = TOPIC_ALIASES.get(topic, topic)
     return {
         "slug": unique_slug(first_value(ranked + ordered, "slug", slug), used),
-        "topic": topic if topic in TOPICS else "other",
+        "topic": topic if topic in TOPICS else "",
         "names": extract_authors(primary.get("author", "")),
         "variants": variants,
         "title": normalize_spaces(strip_braces(primary["title"])),
@@ -331,7 +330,7 @@ def paper_html(paper):
     people = escape("|".join(paper["names"]))
     return (
         f'    <li class="paper" id="paper-{paper["slug"]}" '
-        f'data-subject="{paper["topic"]}" data-authors="{people}">\n'
+        f'data-subject="{paper["topic"]}" data-year="{paper["year"]}" data-authors="{people}">\n'
         f'      <p class="title">{title}</p>\n'
         f'      <p class="by">{authors}</p>\n'
         + (f"      {venue}\n" if venue else "")
