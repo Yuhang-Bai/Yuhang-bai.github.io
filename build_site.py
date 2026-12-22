@@ -194,7 +194,6 @@ PAPER_DEFAULTS = {
     "bai2026above_guarantee": ("trees", "matroids"),
     "bai2026most_journal": ("triangles", "random"),
     "bai2026average_color_degree": ("average", "extremal"),
-    "bai2026Kruskal_Katona": ("counting", "extremal"),
     "bai2025approximating_degree_journal": ("degree", "matroids"),
     "bai2024properly_thresholds": ("thresholds", "random"),
     "zhao2026turan_journal": ("berge", "extremal"),
