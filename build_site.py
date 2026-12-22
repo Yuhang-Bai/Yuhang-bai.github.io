@@ -246,6 +246,7 @@ def paper_info(versions, used):
     ranked = [variants[k] for k in ("journals", "conferences", "preprints", "manuscripts")
               if k in variants]
     primary = ranked[0]
+    year = strip_braces(primary.get("year", "")).strip()
     slug, topic = next(
         (PAPER_DEFAULTS[e["ID"]] for e in versions if e["ID"] in PAPER_DEFAULTS),
         (versions[0]["ID"], "other"),
@@ -258,7 +259,7 @@ def paper_info(versions, used):
         "variants": variants,
         "title": normalize_spaces(strip_braces(primary["title"])),
         "url": first_value(ranked + ordered, "url"),
-        "year": strip_braces(primary.get("year", "")).strip(),
+        "year": year if re.fullmatch(r"[1-9][0-9]{3}", year) else "",
         "index": primary["_index"],
     }
 
@@ -323,8 +324,10 @@ def paper_html(paper):
         title = f'<a href="{url}">{title}</a>'
     authors = format_authors(paper["names"])
     submitted = versions.get("manuscripts", {}).get("note", "").lower() == "submitted"
-    if submitted and not citations:
-        authors += ' <span class="status">(Submitted)</span>'
+    if not citations:
+        status = " · ".join(filter(None, (paper["year"], "Submitted" if submitted else "")))
+        if status:
+            authors += f' <span class="status">({escape(status)})</span>'
     people = escape("|".join(paper["names"]))
     return (
         f'    <li class="paper" id="paper-{paper["slug"]}" '
@@ -358,24 +361,32 @@ def render(entries):
 
     used = set()
     counts = Counter()
+    unpublished = []
     papers_by_year = defaultdict(list)
     topics_with_papers = set()
     for versions in grouped.values():
         paper = paper_info(versions, used)
-        year = paper["year"] if re.fullmatch(r"[1-9][0-9]{3}", paper["year"]) else ""
-        papers_by_year[year].append(paper)
+        if {"journals", "conferences"}.intersection(paper["variants"]):
+            papers_by_year[paper["year"]].append(paper)
+        else:
+            unpublished.append(paper)
         topics_with_papers.add(paper["topic"])
         counts.update(name for name in set(paper["names"])
                       if normalize_name(name) != normalize_name(TARGET_AUTHOR))
 
+    groups = [
+        (f'year-{year or "undated"}', year or "Undated", papers)
+        for year, papers in sorted(papers_by_year.items(), reverse=True)
+    ]
+    if unpublished:
+        groups.insert(0, ("unpublished", "Preprints and submitted manuscripts", unpublished))
+
     sections = []
-    for year, papers in sorted(papers_by_year.items(), reverse=True):
-        papers.sort(key=lambda paper: paper["index"], reverse=True)
+    for group_id, label, papers in groups:
+        papers.sort(key=lambda paper: (paper["year"], paper["index"]), reverse=True)
         rows = "\n".join(paper_html(paper) for paper in papers)
-        label = year or "Undated"
-        year_id = f'year-{year or "undated"}'
         sections.append(
-            f'<section class="pub-group" id="{year_id}">\n'
+            f'<section class="pub-group" id="{group_id}">\n'
             f'  <h3>{label}</h3>\n'
             '  <ul class="paperlist" role="list">\n'
             f"{rows}\n"
