@@ -316,24 +316,24 @@ def paper_html(paper):
             label += f' ({preprint["year"]})'
         citations.append(f'<a class="preprint-link" href="{preprint_url}">{escape(label)}</a>')
 
-    venue = f'<p class="venue">{" &middot; ".join(citations)}.</p>' if citations else ""
     title = escape(paper["title"])
     if url:
         title = f'<a href="{url}">{title}</a>'
     authors = format_authors(paper["names"])
-    submitted = versions.get("manuscripts", {}).get("note", "").lower() == "submitted"
-    if not citations:
+    citation = f'<span class="by">{authors}</span>, <span class="title">{title}</span>'
+    if citations:
+        citation += f', <span class="venue">{" &middot; ".join(citations)}</span>'
+    else:
+        submitted = versions.get("manuscripts", {}).get("note", "").lower() == "submitted"
         status = " · ".join(filter(None, (paper["year"], "Submitted" if submitted else "")))
         if status:
-            authors += f' <span class="status">({escape(status)})</span>'
+            citation += f' <span class="status">({escape(status)})</span>'
     people = escape("|".join(paper["names"]))
     return (
         f'    <li class="paper" id="paper-{paper["slug"]}" '
         f'data-subject="{paper["topic"]}" data-year="{paper["year"]}" data-authors="{people}">\n'
-        f'      <p class="title">{title}</p>\n'
-        f'      <p class="by">{authors}</p>\n'
-        + (f"      {venue}\n" if venue else "")
-        + "    </li>"
+        f'      {citation}.\n'
+        "    </li>"
     )
 
 
@@ -380,17 +380,19 @@ def render(entries):
         groups.insert(0, ("unpublished", "Preprints and submitted manuscripts", unpublished))
 
     sections = []
+    first_number = len(grouped)
     for group_id, label, papers in groups:
         papers.sort(key=lambda paper: (paper["year"], paper["index"]), reverse=True)
         rows = "\n".join(paper_html(paper) for paper in papers)
         sections.append(
             f'<section class="pub-group" id="{group_id}">\n'
             f'  <h3>{label}</h3>\n'
-            '  <ul class="paperlist" role="list">\n'
+            f'  <ol class="paperlist" reversed start="{first_number}">\n'
             f"{rows}\n"
-            "  </ul>\n"
+            "  </ol>\n"
             "</section>"
         )
+        first_number -= len(papers)
 
     topics = "".join(f'<a href="#{key}">{escape(label)}</a>'
                      for key, label in TOPICS.items() if key in topics_with_papers)

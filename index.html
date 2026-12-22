@@ -13,8 +13,8 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Yuhang Bai">
   <meta name="twitter:description" content="PhD candidate at Northwestern Polytechnical University working in graph theory and theoretical computer science.">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#161e24" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fdfcf9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141b29" media="(prefers-color-scheme: dark)">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -41,128 +41,336 @@
     }
   </script>
 <style>
-*{box-sizing:border-box}
-:root{color-scheme:light;--bg:#fff;--fg:#242d33;--h:#16252d;--mid:#505f65;--a:#115b76;--r:#dde4e6;--accent:#1b6578;--alt:#f4f8f9;--s:"Segoe UI",system-ui,-apple-system,sans-serif;--f:Georgia,"Iowan Old Style",Cambria,serif}
-:root[data-mode=night]{color-scheme:dark;--bg:#161e24;--fg:#dce3e6;--h:#f2f4f7;--mid:#acbbc2;--a:#89cbe3;--r:#37444e;--accent:#82c8cd;--alt:#24353d}
-body{margin:0;background:var(--bg);color:var(--fg);font:1rem/1.58 var(--s)}
-a{color:var(--a);text-decoration:none;text-underline-offset:.19em;text-decoration-thickness:1px}
-a:hover,a:focus-visible{text-decoration:underline}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-h1,h2,h3,p,ul,ol{margin:0;padding:0}
-h1,h2,h3{font-family:var(--f);font-weight:400;line-height:1.23;color:var(--h)}
-h1{font-size:clamp(2rem,3.3vw,2.8rem);letter-spacing:-.042em}
-h1 a{color:inherit}h1 a:hover{text-decoration:none}
-h1 span{font:400 .54em/1.25 "Kaiti SC",KaiTi,STKaiti,"Songti SC",SimSun,serif;letter-spacing:.09em;margin-left:.4em;color:var(--mid);white-space:nowrap;vertical-align:.1em}
-h2{font-size:1.95rem;letter-spacing:-.03em}
-h3{font-size:1.35rem;letter-spacing:-.01em}
-.wrap{width:min(69rem,calc(100% - 7rem));margin:auto}
-header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between}
-header{padding:2.15rem 0 1.52rem;gap:1rem;border-bottom:1px solid var(--r)}
-nav{gap:1.8rem;font-weight:500}
-nav a{color:var(--mid);line-height:2.3}
-nav a[aria-current]{color:var(--h);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.49rem;text-decoration-thickness:2px}
-button{cursor:pointer;color:var(--mid);font-size:1.22rem;border:0;background:none;padding:.35rem;display:flex;align-items:center}
-button:hover{color:var(--a)}
-button svg{width:1.18rem;height:1.18rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
-[data-mode=night] .moon,:root:not([data-mode=night]) .sun,[hidden]{display:none!important}
-.layout{display:grid;grid-template-columns:15.6rem minmax(0,1fr);gap:clamp(2.5rem,6.6vw,5.45rem);padding:2.45rem 0 1rem}
-aside{font-size:1rem;line-height:1.55;color:var(--mid)}
-aside .side{position:sticky;top:1.7rem}
-aside h2{font:600 1.025rem/1.4 var(--s);letter-spacing:0;margin:0 0 .54rem}
-aside .position{font-size:1.18rem}
-aside .school{margin-top:.15rem}
-aside .contact{margin:1.05rem 0 0}
-aside .contact a{display:block;width:max-content;max-width:100%;overflow-wrap:anywhere;margin:.15rem 0}
-aside ul{list-style:none}
-aside li{margin:.3rem 0}
-aside section+section{padding-top:1.4rem;margin-top:1.45rem;border-top:1px solid var(--r)}
-.about p{font:1.15rem/1.65 var(--f);margin-top:.85rem;max-width:47rem;text-wrap:pretty}
-.about p a{border-bottom:1px solid color-mix(in srgb,var(--a) 30%,transparent)}
-.about p a:hover{border-color:var(--a);text-decoration:none}
-main section[id]{scroll-margin-top:1.2rem}
-.home>section+section{margin-top:2.45rem;padding-top:1.85rem;border-top:1px solid var(--r)}
-.home>section>h2,.publication-heading>h2{padding-inline-start:.65rem;border-inline-start:3px solid var(--accent)}
-#coauthors p{display:flex;flex-wrap:wrap;line-height:1.85;font-size:1rem;gap:.15rem 1.12rem;margin-top:.85rem}
-.person{white-space:nowrap}
-.person a{color:var(--a)}
-.person a:hover{color:var(--a)}
-.person small{font-size:.88em;color:var(--mid)}
-
-#coauthors .person{display:inline-block;white-space:nowrap}
-.publication-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.55rem 1rem}
-.publication-views,.publication-topics{justify-content:flex-start;gap:.45rem 1.15rem;font-size:.94rem}
-.publication-views a,.publication-topics a{line-height:1.5}
-.publication-topics{margin-top:1.2rem}
-.publication-selection{margin-top:1.15rem;color:var(--mid)}
-.pub-group{margin-top:1.4rem}
-.pub-group:not([hidden])~.pub-group{margin-top:clamp(1.9rem,4vw,2.5rem)}
-.pub-group>h3{
-  padding:.6rem .85rem;
-  background:var(--alt);
-  border-bottom:1px solid var(--r);
-  font:600 1.04rem/1.4 var(--s);
-  letter-spacing:0;
+* { box-sizing: border-box }
+:root {
+  color-scheme: light;
+  --bg: #fdfcf9;
+  --ink: #182845;
+  --text: #2d3646;
+  --muted: #546174;
+  --link: #2652a3;
+  --line: #d8dce3;
+  --wash: #eff3f9;
+  --edge-0: #6487d4;
+  --edge-1: #cd6747;
+  --edge-2: #388888;
+  --edge-3: #95a9c5;
+  --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
 }
-.paperlist{margin-top:.9rem;list-style:none}
-.paper{padding:.2rem 0 1.2rem;scroll-margin-top:1.5rem;overflow-wrap:anywhere}
-.paper:last-child{padding-bottom:0}
-.paper .title{font:400 1.14rem/1.42 var(--f);letter-spacing:-.004em;text-wrap:pretty}
-.thesis{margin-top:clamp(1.9rem,4vw,2.5rem)}
-.thesis-entry{margin-top:.9rem;color:var(--mid);text-wrap:pretty}
-.thesis-entry cite{color:var(--h)}
-.paper .by{color:var(--fg);margin-top:.12rem;font-size:.97rem}
-.paper .by strong{font-weight:600}
+:root[data-mode=night] {
+  color-scheme: dark;
+  --bg: #141b29;
+  --ink: #f0f3fa;
+  --text: #d9dfeb;
+  --muted: #afbacd;
+  --link: #9fbfff;
+  --line: #344156;
+  --wash: #202c40;
+  --edge-0: #799eef;
+  --edge-1: #ed9573;
+  --edge-2: #69bbb3;
+  --edge-3: #657998;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem/1.6 var(--sans);
+}
+.wrap { width: min(72rem, 89%); margin: auto }
+h1, h2, h3, p, ol, ul { margin: 0; padding: 0 }
+h1, h2, h3 { font: 400 2rem/1.2 var(--serif); letter-spacing: -.03em; color: var(--ink) }
+a { color: var(--link); text-decoration: none; text-underline-offset: .19em; text-decoration-thickness: 1px }
+a:hover, a:focus-visible { text-decoration: underline }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 4px }
+[hidden], [data-mode=night] .moon, :root:not([data-mode=night]) .sun { display: none !important }
+.external::after { content: "↗"; font: .88em/1 var(--sans); margin-left: .3em; display: inline-block }
 
-.venue{font: .96rem/1.55 var(--s);margin-top:.16rem;color:var(--mid)}
-.preprint-link{white-space:nowrap}
-.status{color:var(--mid);white-space:nowrap}
-.paper .title a{color:var(--a)}
-.paper:target{background:var(--alt)}
-#publications{scroll-margin-top:1.4rem}
-footer{border-top:1px solid var(--r);margin:2rem 0 0;padding:1.18rem 0 2.1rem;font-size:.93rem;color:var(--mid);gap:.65rem 1rem}
-@media(max-width:1020px){.wrap{width:calc(100% - 4.5rem)}.layout{grid-template-columns:14.2rem minmax(0,1fr);gap:2.45rem}nav{gap:1.3rem}h1{font-size:2.2rem}.about p{font-size:1.1rem}.person{white-space:normal}}
-@media(max-width:840px){.wrap{width:min(43rem,calc(100% - 3rem))}header{align-items:start;flex-direction:column;gap:.7rem;padding:1.55rem 0 .85rem;position:relative}nav{gap:1.4rem;justify-content:start;font-size:.96rem}nav button{position:absolute;right:0;top:1.9rem}.layout{display:flex;flex-direction:column;gap:1.65rem;padding:1.45rem 0 0}main{order:1}aside{order:2}.side{display:grid;grid-template-columns:1.15fr 1fr;border-top:1px solid var(--r);padding-top:1.5rem;gap:1.5rem 2rem}aside section+section{border:none;margin:0;padding:0}.home>section+section{margin-top:1.5rem;padding-top:1.4rem}.person{white-space:nowrap}.about p{font-size:1.135rem;line-height:1.6}.contact-mobile{display:flex!important;gap:1rem;flex-wrap:wrap;margin-top:.85rem;font-size:.95rem}.side .contact{display:none}h2{font-size:1.68rem}}
-@media(max-width:530px){.wrap{width:calc(100% - 2.35rem)}h1{font-size:2.12rem}nav{font-size:.91rem;gap:.3rem 1rem}.side{grid-template-columns:1fr}.paper .title{font-size:1.08rem}.paper .by{font-size:.955rem}.about p{font-size:1.08rem}.contact-mobile{font-size:.92rem;gap:.35rem 1rem}.person{white-space:normal}}
-@media(max-width:390px){nav{gap:.1rem .7rem;font-size:.88rem}h1{font-size:1.93rem}nav button{top:1.6rem}}
-@media print{.wrap{width:100%;color:black}nav,.side,footer{display:none}.layout{display:block}.paper{break-inside:avoid}}
+/* Navigation and identity */
+header {
+  display: grid;
+  grid-template-areas: "nav contact theme" "identity identity identity";
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+}
+nav, .contact, footer { display: flex; align-items: center; flex-wrap: wrap }
+header nav { grid-area: nav; gap: 2rem; font-size: 1rem }
+nav a { color: var(--muted); font-weight: 500 }
+header nav a { padding: 1.3rem 0; border-bottom: 2px solid transparent }
+nav a[aria-current], nav a:hover { color: var(--link); text-decoration: none }
+header nav a[aria-current] { border-color: currentColor }
+.contact { grid-area: contact; gap: 1.6rem; font-size: .94rem }
+.contact a { color: var(--muted) }
+.contact a:hover { color: var(--link) }
+#theme {
+  grid-area: theme;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  margin: 0 -.65rem 0 1.25rem;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--ink);
+  background: transparent;
+}
+#theme:hover { background: var(--wash); color: var(--link) }
+#theme svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round }
+.identity {
+  grid-area: identity;
+  display: grid;
+  grid-template-areas: "name art" "affiliation art";
+  grid-template-columns: 1fr 18rem;
+  align-items: center;
+  border-block: 1px solid var(--line);
+  padding: 2.05rem 0 2.25rem;
+}
+h1 {
+  grid-area: name;
+  align-self: end;
+  font: 400 clamp(4.2rem, 6.6vw, 5.65rem)/1.04 "Baskerville", "Baskerville Old Face", "Times New Roman", serif;
+  letter-spacing: -.043em;
+}
+h1 a { color: inherit }
+h1 a:hover { text-decoration: none }
+h1 span {
+  display: inline-block;
+  font: 400 .39em/1.2 "Kaiti SC", KaiTi, STKaiti, "Songti SC", SimSun, serif;
+  letter-spacing: .09em;
+  color: var(--link);
+  margin-left: .25em;
+  vertical-align: .12em;
+}
+.affiliation { grid-area: affiliation; align-self: start; color: var(--muted); font-size: 1.08rem; margin-top: 1.2rem }
+.affiliation p + p { margin-top: .15rem }
+.affiliation strong { color: var(--ink); font-weight: 600 }
+.affiliation span::before { content: "·"; margin: 0 .4em }
+#cube { grid-area: art; justify-self: center; width: min(100%, 15.7rem); height: auto; color: var(--ink) }
+.compact {
+  grid-template-areas: "identity nav contact theme";
+  grid-template-columns: auto 1fr auto auto;
+  border-bottom: 1px solid var(--line);
+}
+.compact .identity { display: block; padding: 0 3.25rem 0 0; border: 0 }
+.compact h1 { font-size: 2rem }
+.compact h1 span { font-size: .58em }
+.compact .affiliation, .compact #cube { display: none }
+
+/* Profile */
+main { padding-top: 2.55rem }
+main section[id], .paper { scroll-margin-top: 1.5rem }
+/* A view switch should leave the site navigation in view. */
+#about, #home[hidden] + #publications, #publication-topic-list .pub-group { scroll-margin-top: 100vh }
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: 2.6rem clamp(4rem, 7.5vw, 7rem);
+}
+.about p {
+  font: 1.16rem/1.66 var(--serif);
+  margin-top: .95rem;
+  text-wrap: pretty;
+}
+.about a { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--link) 35%, transparent) }
+.about a:hover { text-decoration-color: currentColor }
+aside { padding-top: .26rem }
+aside h2 { font-size: 1.55rem }
+aside ul { margin-top: .85rem; list-style: none }
+aside li + li { margin-top: .46rem }
+.interests li { display: flex; align-items: center; gap: .75rem }
+.interests li::before {
+  content: "";
+  flex: 0 0 .42rem;
+  height: .42rem;
+  background: var(--edge-0);
+  border-radius: 50%;
+}
+.interests li:nth-child(2)::before { background: var(--edge-1) }
+.interests li:nth-child(3)::before { background: var(--edge-2) }
+aside section + section { margin-top: 1.6rem; padding-top: 1.45rem; border-top: 1px solid var(--line) }
+#coauthors { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 2.25rem }
+#coauthors p {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 1.4rem;
+  gap: .55rem 1.5rem;
+}
+.person small { font-size: .86em; color: var(--muted); margin-left: .15em; font-variant-numeric: tabular-nums }
+
+/* Publications */
+#home:not([hidden]) + #publications { margin-top: 3rem }
+.publication-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem }
+.publication-heading h2 { font-size: 2.65rem }
+.publication-views, .publication-topics { gap: .7rem 1.55rem }
+.publication-views a, .publication-topics a { padding: .24rem 0; border-bottom: 2px solid transparent }
+.publication-views a[aria-current], .publication-topics a[aria-current] { border-color: currentColor }
+.publication-topics, .publication-selection { margin-top: 1.3rem; color: var(--muted) }
+.pub-group { margin-top: 1.85rem }
+.pub-group:not([hidden]) ~ .pub-group, .thesis { margin-top: 2.2rem }
+.pub-group h3 {
+  font: 600 1.06rem/1.45 var(--sans);
+  letter-spacing: 0;
+  padding: .5rem .95rem;
+  background: var(--wash);
+  border-inline-start: 3px solid var(--link);
+}
+.paperlist, .thesis-entry {
+  margin-top: 1.05rem;
+  line-height: 1.7;
+  letter-spacing: -.007em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.paperlist { padding-inline-start: 2em }
+.thesis-entry { padding-inline-start: 1.1rem }
+.paperlist li { padding-inline-start: .32rem }
+.paperlist li + li { margin-top: .72rem }
+.paperlist li::marker { color: var(--muted); font-variant-numeric: tabular-nums }
+.paper strong { font-weight: 600 }
+.paper .title:not(:has(a)), .thesis-entry cite { color: var(--ink); font-style: italic }
+.paper .venue, .paper .status { color: var(--muted); font-size: .95em }
+.preprint-link, .status { white-space: nowrap }
+.paper:target { background: var(--wash); outline: .3rem solid var(--wash) }
+
+footer {
+  justify-content: space-between;
+  gap: .6rem;
+  margin-top: 3.35rem;
+  padding: 1.4rem 0 2.3rem;
+  border-top: 1px solid var(--line);
+  font-size: .9rem;
+  color: var(--muted);
+}
+footer a { color: inherit }
+footer a:hover { color: var(--link) }
+
+@media (min-width: 58rem) {
+  .wrap:has(header.compact) { width: min(102rem, 93%) }
+  .paperlist, .thesis-entry { font-size: clamp(.965rem, 1.1vw, 1rem) }
+}
+@media (max-width: 70rem) {
+  .wrap { width: 91% }
+  .identity, .home { grid-template-columns: minmax(0, 1fr) 15.5rem }
+  .home { column-gap: 3.5rem }
+  .compact .identity { padding-right: 2.2rem }
+  .compact h1 span { display: none }
+  #cube { width: 13.5rem }
+  #coauthors p { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
+@media (max-width: 58rem) {
+  .compact .identity { padding-right: 1.6rem }
+  .contact, header nav { gap: 1.2rem }
+  #theme { margin-left: .75rem }
+  .affiliation { font-size: 1rem }
+  .identity { grid-template-columns: minmax(0, 1fr) 11rem }
+  #cube { width: 100% }
+  .home { grid-template-columns: 1fr; gap: 2rem }
+  aside { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; padding-top: 1.9rem; border-top: 1px solid var(--line) }
+  aside section + section { border: 0; padding: 0; margin: 0 }
+}
+@media (max-width: 50rem) {
+  .wrap { width: min(92%, 42rem) }
+  header { grid-template-areas: "nav theme" "identity identity" "contact contact"; grid-template-columns: 1fr auto }
+  header nav { gap: 1.6rem }
+  header nav a { padding-block: .95rem }
+  .identity {
+    grid-template-areas: "name art" "affiliation affiliation";
+    grid-template-columns: minmax(0, 1fr) 7.25rem;
+    padding: 1.5rem 0 0;
+    border-bottom: 0;
+  }
+  h1 { align-self: center; font-size: clamp(2.85rem, 9vw, 4.3rem) }
+  .affiliation { margin-top: .8rem }
+  .contact { font-size: .92rem; padding: .85rem 0 1.55rem; border-bottom: 1px solid var(--line) }
+  .contact a { color: var(--link) }
+  .compact { grid-template-areas: "identity nav theme" "contact contact contact"; grid-template-columns: 1fr auto auto }
+  .compact .identity { padding-right: .85rem }
+  .compact .contact { border-top: 1px solid var(--line); border-bottom: 0; padding: .65rem 0 }
+  .compact nav { gap: 1.15rem }
+  main { padding-top: 1.9rem }
+  h2 { font-size: 1.85rem }
+  .about p { font-size: 1.1rem }
+  #coauthors { padding-top: 1.8rem }
+  #coauthors p { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .publication-heading h2 { font-size: 2.25rem }
+}
+@media (max-width: 36rem) {
+  .wrap { width: calc(100% - 2.5rem) }
+  .identity { grid-template-columns: minmax(0, 1fr) min(28vw, 7.25rem); column-gap: .4rem }
+  h1 { font-size: clamp(2.35rem, 10.5vw, 3.65rem) }
+  h1 span { display: block; margin: .35rem 0 0; font-size: .47em }
+  .affiliation { font-size: .955rem; margin-top: 1.15rem }
+  .affiliation span { display: block }
+  .affiliation span::before { content: none }
+  .affiliation p + p { margin-top: 0 }
+  .contact { gap: .2rem 1.15rem }
+  .compact h1 { font-size: 1.58rem }
+  .compact nav { font-size: .92rem; gap: 1rem }
+  .compact #theme { margin-left: .35rem }
+  aside { grid-template-columns: 1fr; gap: 1.6rem }
+  #coauthors p { font-size: .93rem; gap: .6rem .9rem }
+  .publication-heading { flex-direction: column; align-items: flex-start; gap: .7rem }
+  .publication-topics, .publication-views { font-size: .95rem; gap: .35rem 1.2rem }
+  .pub-group { margin-top: 1.35rem }
+  .pub-group h3 { font-size: 1rem; padding: .5rem .75rem }
+  .paperlist { padding-inline-start: 1.65rem }
+  .paperlist li { padding-inline-start: .1rem }
+  .thesis-entry { padding-inline-start: 0 }
+  footer { flex-direction: column; align-items: flex-start; margin-top: 2.25rem }
+}
+@media (max-width: 23rem) {
+  .wrap { width: calc(100% - 2rem) }
+  .contact { font-size: .88rem; gap: .25rem .7rem }
+  .compact .identity { padding-right: .45rem }
+  .compact h1 { font-size: 1.35rem }
+  .compact nav { gap: .6rem; font-size: .85rem }
+}
+@media print {
+  :root, :root[data-mode=night] {
+    --bg: #fff;
+    --ink: #000;
+    --text: #111;
+    --muted: #333;
+    --link: #111;
+    --line: #ccc;
+  }
+  .wrap { width: 100% }
+  nav, #theme, footer, #cube { display: none }
+  header, .compact, .identity { display: block }
+  .identity { border: 0 }
+  .paper { break-inside: avoid }
+  h2, h3 { break-after: avoid }
+}
 </style>
 <script>try{document.documentElement.dataset.mode=localStorage.getItem('yb-academic')||(matchMedia('(prefers-color-scheme: dark)').matches?'night':'day')}catch{}</script>
 </head>
 <body id="top">
 <div class="wrap">
 <header>
-  <h1><a href="#about">Yuhang Bai <span lang="zh-Hans">白育航</span></a></h1>
   <nav aria-label="Main menu">
     <a href="#about">About</a>
     <a href="#publications">Publications</a>
-    <button id="theme" aria-label="Dark mode" title="Toggle dark mode" hidden><svg viewBox="0 0 24 24" class="moon" aria-hidden="true"><path d="M20.7 13.45A9.05 9.05 0 0 1 10.35 3.2a9.05 9.05 0 1 0 10.35 10.25Z"/></svg><svg viewBox="0 0 24 24" class="sun" aria-hidden="true"><circle cx="12" cy="12" r="4.6"/><path d="M12 1.5v2.2m0 16.6v2.2M1.5 12h2.2m16.6 0h2.2M4.5 4.5 6 6m12 12 1.5 1.5m-15 0L6 18M18 6l1.5-1.5"/></svg></button>
   </nav>
-  <div class="contact-mobile" style="display:none"><a href="mailto:yuhang.bai66@gmail.com">yuhang.bai66@gmail.com</a><a href="https://scholar.google.com.hk/citations?user=rznH-g4AAAAJ&amp;hl=zh-CN">Google Scholar</a></div>
-</header>
-<div class="layout">
-<aside>
-  <div class="side">
-    <section>
-      <h2 class="position">PhD candidate</h2>
-      <p class="school">School of Mathematics and Statistics</p>
-      <p>Northwestern Polytechnical University</p>
-      <p>Xi’an, China</p>
-      <div class="contact"><a href="mailto:yuhang.bai66@gmail.com">yuhang.bai66@gmail.com</a><a href="https://scholar.google.com.hk/citations?user=rznH-g4AAAAJ&amp;hl=zh-CN">Google Scholar</a></div>
-    </section>
-    <section>
-      <h2>Research interests</h2>
-      <ul>
-        <li>Approximation algorithms</li>
-        <li><a href="#matroids">Matroid theory</a></li>
-        <li><a href="#random">Random graph theory</a></li>
-      </ul>
-    </section>
-    <section>
-      <h2>Links</h2>
-      <ul><li><a href="https://matroidunion.org/">Matroid Union</a></li><li><a href="https://berkri.web.elte.hu/memmorg/index.php/category/news/">MTA–ELTE research news</a></li></ul>
-    </section>
+  <div class="contact">
+    <a href="mailto:yuhang.bai66@gmail.com">yuhang.bai66@gmail.com</a>
+    <a class="external" href="https://scholar.google.com.hk/citations?user=rznH-g4AAAAJ&amp;hl=zh-CN">Google Scholar</a>
   </div>
-</aside>
+  <button id="theme" aria-label="Dark mode" title="Toggle dark mode" hidden>
+    <svg viewBox="0 0 24 24" class="moon" aria-hidden="true"><path d="M20.7 13.45A9.05 9.05 0 0 1 10.35 3.2a9.05 9.05 0 1 0 10.35 10.25Z"/></svg>
+    <svg viewBox="0 0 24 24" class="sun" aria-hidden="true"><circle cx="12" cy="12" r="4.6"/><path d="M12 1.5v2.2m0 16.6v2.2M1.5 12h2.2m16.6 0h2.2M4.5 4.5 6 6m12 12 1.5 1.5m-15 0L6 18M18 6l1.5-1.5"/></svg>
+  </button>
+  <div class="identity">
+    <h1><a href="#about">Yuhang Bai <span lang="zh-Hans">白育航</span></a></h1>
+    <div class="affiliation">
+      <p><strong>PhD candidate</strong> <span>School of Mathematics and Statistics</span></p>
+      <p>Northwestern Polytechnical University <span>Xi’an, China</span></p>
+    </div>
+    <canvas id="cube" width="552" height="448" role="img" aria-label="A properly edge-colored four-dimensional cube" hidden></canvas>
+  </div>
+</header>
 <main>
   <div class="home" id="home">
     <section class="about" id="about">
@@ -171,6 +379,23 @@ footer{border-top:1px solid var(--r);margin:2rem 0 0;padding:1.18rem 0 2.1rem;fo
       <p>I work in graph theory and theoretical computer science. I am particularly interested in approximation algorithms, matroid theory, and random graphs.</p>
       <p>In the fall of 2023, I visited the Department of Operations Research at Eötvös Loránd University (ELTE) in Budapest. There I worked with <a href="https://berkri.web.elte.hu/">Kristóf Bérczi</a>. From 2024 to 2026, Kristóf hosted me at ELTE as a long-term visitor in the <a href="https://berkri.web.elte.hu/memmorg/index.php/visitors/">MTA–ELTE Matroid Optimization Research Group</a>.</p>
     </section>
+    <aside>
+      <section>
+        <h2>Research interests</h2>
+        <ul class="interests">
+          <li>Approximation algorithms</li>
+          <li><a href="#matroids">Matroid theory</a></li>
+          <li><a href="#random">Random graph theory</a></li>
+        </ul>
+      </section>
+      <section>
+        <h2>Links</h2>
+        <ul>
+          <li><a class="external" href="https://matroidunion.org/">Matroid Union</a></li>
+          <li><a class="external" href="https://berkri.web.elte.hu/memmorg/index.php/category/news/">MTA–ELTE research news</a></li>
+        </ul>
+      </section>
+    </aside>
     <section id="coauthors">
       <h2>Coauthors</h2>
       <p><!-- COLLAB_START --><span class="person"><a id="with-yandong-bai" href="#with-yandong-bai" aria-label="Papers with Yandong Bai">Yandong Bai</a> <small>(2)</small></span> <span class="person"><a id="with-kristof-berczi" href="#with-kristof-berczi" aria-label="Papers with Kristóf Bérczi">Kristóf Bérczi</a> <small>(4)</small></span> <span class="person"><a id="with-hajo-broersma" href="#with-hajo-broersma" aria-label="Papers with Hajo Broersma">Hajo Broersma</a> <small>(1)</small></span> <span class="person"><a id="with-gergely-csaji" href="#with-gergely-csaji" aria-label="Papers with Gergely Csáji">Gergely Csáji</a> <small>(1)</small></span> <span class="person"><a id="with-yanni-dong" href="#with-yanni-dong" aria-label="Papers with Yanni Dong">Yanni Dong</a> <small>(1)</small></span> <span class="person"><a id="with-zhiwei-guo" href="#with-zhiwei-guo" aria-label="Papers with Zhiwei Guo">Zhiwei Guo</a> <small>(1)</small></span> <span class="person"><a id="with-gyula-o-h-katona" href="#with-gyula-o-h-katona" aria-label="Papers with Gyula O.H. Katona">Gyula O.H. Katona</a> <small>(1)</small></span> <span class="person"><a id="with-binlong-li" href="#with-binlong-li" aria-label="Papers with Binlong Li">Binlong Li</a> <small>(1)</small></span> <span class="person"><a id="with-chaitanya-nalam" href="#with-chaitanya-nalam" aria-label="Papers with Chaitanya Nalam">Chaitanya Nalam</a> <small>(1)</small></span> <span class="person"><a id="with-tamas-schwarcz" href="#with-tamas-schwarcz" aria-label="Papers with Tamás Schwarcz">Tamás Schwarcz</a> <small>(1)</small></span> <span class="person"><a id="with-johanna-k-siemelink" href="#with-johanna-k-siemelink" aria-label="Papers with Johanna K. Siemelink">Johanna K. Siemelink</a> <small>(1)</small></span> <span class="person"><a id="with-jianhua-tu" href="#with-jianhua-tu" aria-label="Papers with Jianhua Tu">Jianhua Tu</a> <small>(1)</small></span> <span class="person"><a id="with-yichen-wang" href="#with-yichen-wang" aria-label="Papers with Yichen Wang">Yichen Wang</a> <small>(2)</small></span> <span class="person"><a id="with-zixuan-yang" href="#with-zixuan-yang" aria-label="Papers with Zixuan Yang">Zixuan Yang</a> <small>(3)</small></span> <span class="person"><a id="with-shenggui-zhang" href="#with-shenggui-zhang" aria-label="Papers with Shenggui Zhang">Shenggui Zhang</a> <small>(6)</small></span> <span class="person"><a id="with-xiamiao-zhao" href="#with-xiamiao-zhao" aria-label="Papers with Xiamiao Zhao">Xiamiao Zhao</a> <small>(2)</small></span> <span class="person"><a id="with-junpeng-zhou" href="#with-junpeng-zhou" aria-label="Papers with Junpeng Zhou">Junpeng Zhou</a> <small>(2)</small></span><!-- COLLAB_END --></p>
@@ -189,86 +414,67 @@ footer{border-top:1px solid var(--r);margin:2rem 0 0;padding:1.18rem 0 2.1rem;fo
     <div id="publication-list"><!-- PUBS_START -->
 <section class="pub-group" id="unpublished">
   <h3>Preprints and submitted manuscripts</h3>
-  <ul class="paperlist" role="list">
+  <ol class="paperlist" reversed start="13">
     <li class="paper" id="paper-exchange" data-subject="matroids" data-year="2026" data-authors="Yuhang Bai|Shenggui Zhang">
-      <p class="title"><a href="https://arxiv.org/abs/2612.05473">Exchange distance of basis sequences in split matroids</a></p>
-      <p class="by"><strong>Yuhang Bai</strong>, Shenggui Zhang <span class="status">(2026 · Submitted)</span></p>
+      <span class="by"><strong>Yuhang Bai</strong>, Shenggui Zhang</span>, <span class="title"><a href="https://arxiv.org/abs/2612.05473">Exchange distance of basis sequences in split matroids</a></span> <span class="status">(2026 · Submitted)</span>.
     </li>
     <li class="paper" id="paper-average" data-subject="extremal" data-year="2026" data-authors="Yuhang Bai|Binlong Li|Shenggui Zhang">
-      <p class="title">Average color degree thresholds for properly colored and rainbow trees</p>
-      <p class="by"><strong>Yuhang Bai</strong>, Binlong Li, Shenggui Zhang <span class="status">(2026 · Submitted)</span></p>
+      <span class="by"><strong>Yuhang Bai</strong>, Binlong Li, Shenggui Zhang</span>, <span class="title">Average color degree thresholds for properly colored and rainbow trees</span> <span class="status">(2026 · Submitted)</span>.
     </li>
     <li class="paper" id="paper-joins" data-subject="matroids" data-year="2026" data-authors="Yuhang Bai|Kristóf Bérczi|Chaitanya Nalam">
-      <p class="title"><a href="https://arxiv.org/abs/2608.01059">Joins and ear decompositions beyond graphic matroids</a></p>
-      <p class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi, Chaitanya Nalam <span class="status">(2026 · Submitted)</span></p>
+      <span class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi, Chaitanya Nalam</span>, <span class="title"><a href="https://arxiv.org/abs/2608.01059">Joins and ear decompositions beyond graphic matroids</a></span> <span class="status">(2026 · Submitted)</span>.
     </li>
     <li class="paper" id="paper-trees" data-subject="matroids" data-year="2026" data-authors="Yuhang Bai|Kristóf Bérczi">
-      <p class="title"><a href="https://arxiv.org/abs/2604.11326v2">Above-Guarantee Algorithm for Properly Colored Trees</a></p>
-      <p class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi <span class="status">(2026 · Submitted)</span></p>
+      <span class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi</span>, <span class="title"><a href="https://arxiv.org/abs/2604.11326v2">Above-Guarantee Algorithm for Properly Colored Trees</a></span> <span class="status">(2026 · Submitted)</span>.
     </li>
     <li class="paper" id="paper-triangles" data-subject="random" data-year="2026" data-authors="Yuhang Bai|Gyula O.H. Katona|Zixuan Yang">
-      <p class="title"><a href="https://arxiv.org/abs/2602.22782">Most probably trangle-free graphs</a></p>
-      <p class="by"><strong>Yuhang Bai</strong>, Gyula O.H. Katona, Zixuan Yang <span class="status">(2026 · Submitted)</span></p>
+      <span class="by"><strong>Yuhang Bai</strong>, Gyula O.H. Katona, Zixuan Yang</span>, <span class="title"><a href="https://arxiv.org/abs/2602.22782">Most probably trangle-free graphs</a></span> <span class="status">(2026 · Submitted)</span>.
     </li>
     <li class="paper" id="paper-thresholds" data-subject="random" data-year="2025" data-authors="Yuhang Bai|Shenggui Zhang">
-      <p class="title">Properly colored thresholds</p>
-      <p class="by"><strong>Yuhang Bai</strong>, Shenggui Zhang <span class="status">(2025 · Submitted)</span></p>
+      <span class="by"><strong>Yuhang Bai</strong>, Shenggui Zhang</span>, <span class="title">Properly colored thresholds</span> <span class="status">(2025 · Submitted)</span>.
     </li>
     <li class="paper" id="paper-degree" data-subject="matroids" data-year="2025" data-authors="Yuhang Bai|Kristóf Bérczi|Johanna K. Siemelink">
-      <p class="title"><a href="https://arxiv.org/abs/2511.18263">Approximating maximum properly colored forests via degree bounded independent sets</a></p>
-      <p class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi, Johanna K. Siemelink <span class="status">(2025 · Submitted)</span></p>
+      <span class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi, Johanna K. Siemelink</span>, <span class="title"><a href="https://arxiv.org/abs/2511.18263">Approximating maximum properly colored forests via degree bounded independent sets</a></span> <span class="status">(2025 · Submitted)</span>.
     </li>
-  </ul>
+  </ol>
 </section>
 <section class="pub-group" id="year-2027">
   <h3>2027</h3>
-  <ul class="paperlist" role="list">
+  <ol class="paperlist" reversed start="6">
     <li class="paper" id="paper-berge" data-subject="extremal" data-year="2027" data-authors="Xiamiao Zhao|Zixuan Yang|Yichen Wang|Yuhang Bai|Junpeng Zhou">
-      <p class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0012365X26005649">On Turán-type problems for Berge matchings</a></p>
-      <p class="by">Xiamiao Zhao, Zixuan Yang, Yichen Wang, <strong>Yuhang Bai</strong>, Junpeng Zhou</p>
-      <p class="venue"><em>Discrete Mathematics</em> 350(3) (2027), 115540.</p>
+      <span class="by">Xiamiao Zhao, Zixuan Yang, Yichen Wang, <strong>Yuhang Bai</strong>, Junpeng Zhou</span>, <span class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0012365X26005649">On Turán-type problems for Berge matchings</a></span>, <span class="venue"><em>Discrete Mathematics</em> 350(3) (2027), 115540</span>.
     </li>
     <li class="paper" id="paper-turan" data-subject="extremal" data-year="2027" data-authors="Yichen Wang|Zixuan Yang|Xiamiao Zhao|Yuhang Bai|Junpeng Zhou">
-      <p class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0012365X26004279">The Turán number of Berge matchings</a></p>
-      <p class="by">Yichen Wang, Zixuan Yang, Xiamiao Zhao, <strong>Yuhang Bai</strong>, Junpeng Zhou</p>
-      <p class="venue"><em>Discrete Mathematics</em> 350(1) (2027), 115403 &middot; <a class="preprint-link" href="https://arxiv.org/abs/2510.05422v2">arXiv:2510.05422v2 (2026)</a>.</p>
+      <span class="by">Yichen Wang, Zixuan Yang, Xiamiao Zhao, <strong>Yuhang Bai</strong>, Junpeng Zhou</span>, <span class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0012365X26004279">The Turán number of Berge matchings</a></span>, <span class="venue"><em>Discrete Mathematics</em> 350(1) (2027), 115403 &middot; <a class="preprint-link" href="https://arxiv.org/abs/2510.05422v2">arXiv:2510.05422v2 (2026)</a></span>.
     </li>
-  </ul>
+  </ol>
 </section>
 <section class="pub-group" id="year-2026">
   <h3>2026</h3>
-  <ul class="paperlist" role="list">
+  <ol class="paperlist" reversed start="4">
     <li class="paper" id="paper-forests" data-subject="matroids" data-year="2026" data-authors="Yuhang Bai|Kristóf Bérczi|Gergely Csáji|Tamás Schwarcz">
-      <p class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0195669825001581">Approximating maximum-size properly colored forests</a></p>
-      <p class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi, Gergely Csáji, Tamás Schwarcz</p>
-      <p class="venue"><em>European Journal of Combinatorics</em> 132 (2026), 104269 &middot; <a href="https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2024.14"><em>ESA 2024</em></a>, LIPIcs 308, 14:1–14:18 &middot; <a class="preprint-link" href="https://arxiv.org/abs/2402.00834">arXiv:2402.00834 (2024)</a>.</p>
+      <span class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi, Gergely Csáji, Tamás Schwarcz</span>, <span class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0195669825001581">Approximating maximum-size properly colored forests</a></span>, <span class="venue"><em>European Journal of Combinatorics</em> 132 (2026), 104269 &middot; <a href="https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2024.14"><em>ESA 2024</em></a>, LIPIcs 308, 14:1–14:18 &middot; <a class="preprint-link" href="https://arxiv.org/abs/2402.00834">arXiv:2402.00834 (2024)</a></span>.
     </li>
     <li class="paper" id="paper-parameterized" data-subject="matroids" data-year="2026" data-authors="Yuhang Bai|Shenggui Zhang|Yandong Bai|Jianhua Tu">
-      <p class="title"><a href="https://www.sciencedirect.com/science/article/abs/pii/S0166218X26003094">The parameterized complexity of the properly colored spanning tree problem</a></p>
-      <p class="by"><strong>Yuhang Bai</strong>, Shenggui Zhang, Yandong Bai, Jianhua Tu</p>
-      <p class="venue"><em>Discrete Applied Mathematics</em> 392 (2026), 89–101.</p>
+      <span class="by"><strong>Yuhang Bai</strong>, Shenggui Zhang, Yandong Bai, Jianhua Tu</span>, <span class="title"><a href="https://www.sciencedirect.com/science/article/abs/pii/S0166218X26003094">The parameterized complexity of the properly colored spanning tree problem</a></span>, <span class="venue"><em>Discrete Applied Mathematics</em> 392 (2026), 89–101</span>.
     </li>
-  </ul>
+  </ol>
 </section>
 <section class="pub-group" id="year-2024">
   <h3>2024</h3>
-  <ul class="paperlist" role="list">
+  <ol class="paperlist" reversed start="2">
     <li class="paper" id="paper-spanning" data-subject="matroids" data-year="2024" data-authors="Yanni Dong|Hajo Broersma|Yuhang Bai|Shenggui Zhang">
-      <p class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0166218X24000167">The complexity of spanning tree problems involving graphical indices</a></p>
-      <p class="by">Yanni Dong, Hajo Broersma, <strong>Yuhang Bai</strong>, Shenggui Zhang</p>
-      <p class="venue"><em>Discrete Applied Mathematics</em> 347 (2024), 143–154.</p>
+      <span class="by">Yanni Dong, Hajo Broersma, <strong>Yuhang Bai</strong>, Shenggui Zhang</span>, <span class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0166218X24000167">The complexity of spanning tree problems involving graphical indices</a></span>, <span class="venue"><em>Discrete Applied Mathematics</em> 347 (2024), 143–154</span>.
     </li>
-  </ul>
+  </ol>
 </section>
 <section class="pub-group" id="year-2023">
   <h3>2023</h3>
-  <ul class="paperlist" role="list">
+  <ol class="paperlist" reversed start="1">
     <li class="paper" id="paper-euler" data-subject="matroids" data-year="2023" data-authors="Yuhang Bai|Zhiwei Guo|Shenggui Zhang|Yandong Bai">
-      <p class="title"><a href="https://link.springer.com/article/10.1007/s10878-023-01005-w">Linear amortized time enumeration algorithms for compatible Euler trails in edge-colored graphs</a></p>
-      <p class="by"><strong>Yuhang Bai</strong>, Zhiwei Guo, Shenggui Zhang, Yandong Bai</p>
-      <p class="venue"><em>Journal of Combinatorial Optimization</em> 45(2) (2023), 73.</p>
+      <span class="by"><strong>Yuhang Bai</strong>, Zhiwei Guo, Shenggui Zhang, Yandong Bai</span>, <span class="title"><a href="https://link.springer.com/article/10.1007/s10878-023-01005-w">Linear amortized time enumeration algorithms for compatible Euler trails in edge-colored graphs</a></span>, <span class="venue"><em>Journal of Combinatorial Optimization</em> 45(2) (2023), 73</span>.
     </li>
-  </ul>
+  </ol>
 </section>
 <!-- PUBS_END --></div>
     <div id="publication-topic-list" hidden></div>
@@ -281,15 +487,63 @@ footer{border-top:1px solid var(--r);margin:2rem 0 0;padding:1.18rem 0 2.1rem;fo
     </section>
   </section>
 </main>
-</div>
-<footer><span>Yuhang Bai &nbsp;·&nbsp; <a href="mailto:yuhang.bai66@gmail.com">yuhang.bai66@gmail.com</a></span><a href="#top" id="totop">Back to top</a></footer>
+<footer>
+  <span>Yuhang Bai &nbsp;·&nbsp; <a href="mailto:yuhang.bai66@gmail.com">yuhang.bai66@gmail.com</a></span>
+  <a href="#top" id="totop">Back to top</a>
+</footer>
 </div>
 <script>
-const q=s=>document.querySelector(s), mode=q('#theme'), root=document.documentElement;
-mode.hidden=false;
-function sync(){mode.setAttribute('aria-pressed',String(root.dataset.mode==='night'))}
-mode.onclick=()=>{root.dataset.mode=root.dataset.mode==='night'?'day':'night';sync();try{localStorage.setItem('yb-academic',root.dataset.mode)}catch{}};
-sync();
+const q = selector => document.querySelector(selector);
+const mode = q('#theme');
+const root = document.documentElement;
+const header = q('header');
+
+// Each direction of the projected hypercube gets its own edge color.
+function drawCube() {
+  const canvas = q('#cube');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const colors = getComputedStyle(canvas);
+  const directions = [[90, 30], [38, 72], [-38, 72], [-90, 30]];
+  const vertices = [[138, 10]];
+  for (const [dx, dy] of directions) {
+    vertices.push(...vertices.map(([x, y]) => [x + dx, y + dy]));
+  }
+
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.clearRect(0, 0, 276, 224);
+  ctx.lineWidth = 2.25;
+  directions.forEach(([dx, dy], axis) => {
+    ctx.strokeStyle = colors.getPropertyValue('--edge-' + axis);
+    ctx.beginPath();
+    vertices.forEach(([x, y], index) => {
+      if (index & (1 << axis)) return;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + dx, y + dy);
+    });
+    ctx.stroke();
+  });
+  ctx.fillStyle = colors.color;
+  for (const [x, y] of vertices) {
+    ctx.beginPath();
+    ctx.arc(x, y, 5.2, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  canvas.hidden = false;
+}
+
+function syncTheme() {
+  mode.setAttribute('aria-pressed', String(root.dataset.mode === 'night'));
+  drawCube();
+}
+
+mode.hidden = false;
+mode.onclick = () => {
+  root.dataset.mode = root.dataset.mode === 'night' ? 'day' : 'night';
+  syncTheme();
+  try { localStorage.setItem('yb-academic', root.dataset.mode); } catch {}
+};
+syncTheme();
 
 const yearList = q('#publication-list');
 const topicList = q('#publication-topic-list');
@@ -308,9 +562,9 @@ const topicSections = topicLinks.map(link => {
   section.className = 'pub-group';
   const heading = document.createElement('h3');
   heading.textContent = link.textContent;
-  const list = document.createElement('ul');
+  const list = document.createElement('ol');
   list.className = 'paperlist';
-  list.setAttribute('role', 'list');
+  list.reversed = true;
   section.append(heading, list);
   topicList.append(section);
   const papers = papersByDate.filter(paper => paper.dataset.subject === section.id);
@@ -340,6 +594,7 @@ function displayPage() {
   const publicationRoute = publicationHashes.has(hash) || /^year-(?:[1-9][0-9]{3}|undated)$/.test(hash);
   const showingPapers = Boolean(author || showingTopics || publicationAnchor || publicationRoute);
 
+  header.classList.toggle('compact', showingPapers);
   q('#home').hidden = showingPapers;
   q('#publications').hidden = !showingPapers;
   const selection = q('.publication-selection');
@@ -354,11 +609,20 @@ function displayPage() {
     for (const {list, papers} of nextSections) list.replaceChildren(...papers);
     activeSections = nextSections;
   }
-  for (const {section, papers} of activeSections) {
+  // Count up from the last visible paper, continuing across group boundaries.
+  let visibleCount = 0;
+  for (const {section, list, papers} of [...activeSections].reverse()) {
+    if (topic && section !== topic.section) {
+      section.hidden = true;
+      continue;
+    }
+    const countBelow = visibleCount;
     for (const paper of papers) {
       paper.hidden = Boolean(author && !paper.dataset.authors.split('|').includes(author));
+      if (!paper.hidden) visibleCount++;
     }
-    section.hidden = Boolean(topic && section !== topic.section) || papers.every(paper => paper.hidden);
+    section.hidden = visibleCount === countBelow;
+    list.start = visibleCount;
   }
 
   const view = showingTopics ? '#topics' : '#publications';
