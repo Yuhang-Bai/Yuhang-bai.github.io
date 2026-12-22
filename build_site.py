@@ -267,7 +267,7 @@ def safe_url(value):
     return escape(value.strip()) if parts.scheme in {"http", "https"} and parts.netloc else ""
 
 
-def venue_html(entry, kind, link=""):
+def venue_html(entry, kind):
     conference = kind == "conferences"
     name = entry.get("booktitle" if conference else "journal", "")
     if conference:
@@ -280,8 +280,6 @@ def venue_html(entry, kind, link=""):
         volume += f'({entry["number"]})'
     pages = re.sub(r"-+", "–", entry.get("pages", ""))
     text = f"<em>{escape(strip_braces(name))}</em>"
-    if link:
-        text = f'<a href="{link}">{text}</a>'
     if volume:
         if conference:
             series = entry.get("series", "")
@@ -297,42 +295,56 @@ def venue_html(entry, kind, link=""):
     return text
 
 
-def paper_html(paper):
-    versions = paper["variants"]
-    url = safe_url(paper["url"])
-    citations = []
-    for kind in ("journals", "conferences"):
-        if kind in versions:
-            version = versions[kind]
-            link = safe_url(version.get("url", ""))
-            citations.append(venue_html(version, kind, link if link != url else ""))
+def conference_label(entry):
+    if entry.get("acronym"):
+        return strip_braces(entry["acronym"]).strip()
+    name = normalize_spaces(strip_braces(entry.get("booktitle", "")))
+    # A proceedings title often ends with the short name, e.g. "(ESA 2024)".
+    suffix = re.search(r"\(([^()]+)\)$", name)
+    label = re.sub(r"\b\d{4}\b", "", suffix[1] if suffix else name).strip()
+    return label if label and " " not in label else "Conference"
+
+
+def version_links(versions):
+    links = []
+    if "journals" in versions and "conferences" in versions:
+        conference = versions["conferences"]
+        url = safe_url(conference.get("url", ""))
+        label = escape(conference_label(conference))
+        links.append(f'<a href="{url}">{label}</a>' if url else label)
 
     preprint = versions.get("preprints", {})
     preprint_url = safe_url(preprint.get("url", ""))
-    if citations and preprint_url and preprint_url != url:
-        arxiv = re.search(r"arXiv:\s*(\S+)", preprint.get("note", ""), re.IGNORECASE)
-        label = f"arXiv:{arxiv[1]}" if arxiv else "Preprint"
-        if preprint.get("year"):
-            label += f' ({preprint["year"]})'
-        citations.append(f'<a class="preprint-link" href="{preprint_url}">{escape(label)}</a>')
+    if preprint_url:
+        source = " ".join(preprint.get(field, "") for field in ("note", "journal", "url"))
+        label = "arXiv" if "arxiv" in source.lower() else "Preprint"
+        links.append(f'<a href="{preprint_url}">{label}</a>')
+    return f' <span class="versions">{" ".join(links)}</span>' if links else ""
 
+
+def paper_html(paper):
+    versions = paper["variants"]
+    url = safe_url(paper["url"])
     title = escape(paper["title"])
     if url:
         title = f'<a href="{url}">{title}</a>'
     authors = format_authors(paper["names"])
     citation = f'<span class="by">{authors}</span>, <span class="title">{title}</span>'
-    if citations:
-        citation += f', <span class="venue">{" &middot; ".join(citations)}</span>'
+    primary = "journals" if "journals" in versions else "conferences"
+    if primary in versions:
+        venue = venue_html(versions[primary], primary)
+        citation += f', <span class="venue">{venue}</span>.{version_links(versions)}'
     else:
         submitted = versions.get("manuscripts", {}).get("note", "").lower() == "submitted"
         status = " · ".join(filter(None, (paper["year"], "Submitted" if submitted else "")))
         if status:
             citation += f' <span class="status">({escape(status)})</span>'
+        citation += "."
     people = escape("|".join(paper["names"]))
     return (
         f'    <li class="paper" id="paper-{paper["slug"]}" '
         f'data-subject="{paper["topic"]}" data-year="{paper["year"]}" data-authors="{people}">\n'
-        f'      {citation}.\n'
+        f'      {citation}\n'
         "    </li>"
     )
 

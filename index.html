@@ -3,7 +3,7 @@
 <head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Yuhang Bai · 白育航</title>
-  <meta name="description" content="Yuhang Bai is a PhD candidate at Northwestern Polytechnical University working in graph theory, theoretical computer science, approximation algorithms, matroid theory, and random graph theory.">
+  <meta name="description" content="Yuhang Bai is a PhD candidate at Northwestern Polytechnical University working in graph theory, theoretical computer science, matroid optimization, approximation algorithms, and random graph theory.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://yuhang-bai.github.io/">
   <meta property="og:type" content="profile">
@@ -13,8 +13,9 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Yuhang Bai">
   <meta name="twitter:description" content="PhD candidate at Northwestern Polytechnical University working in graph theory and theoretical computer science.">
-  <meta name="theme-color" content="#fdfcf9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#141b29" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fdfcfa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141c22" media="(prefers-color-scheme: dark)">
+  <link rel="preload" href="fonts/stix-two-text-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -34,53 +35,60 @@
       "knowsAbout": [
         "Graph theory",
         "Theoretical computer science",
+        "Matroid optimization",
         "Approximation algorithms",
-        "Matroid theory",
         "Random graph theory"
       ]
     }
   </script>
 <style>
+@font-face {
+  font-family: "STIX Two Text";
+  src: url("fonts/stix-two-text-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "STIX Two Text";
+  src: url("fonts/stix-two-text-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+}
 * { box-sizing: border-box }
 :root {
   color-scheme: light;
-  --bg: #fdfcf9;
-  --ink: #182845;
-  --text: #2d3646;
-  --muted: #546174;
-  --link: #2652a3;
-  --line: #d8dce3;
-  --wash: #eff3f9;
-  --edge-0: #6487d4;
-  --edge-1: #cd6747;
-  --edge-2: #388888;
-  --edge-3: #95a9c5;
+  --bg: #fdfcfa;
+  --ink: #131f29;
+  --text: #202932;
+  --muted: #45515a;
+  --link: #075b61;
+  --mark: #963d27;
+  --line: #c6cecb;
+  --wash: #eaf3ef;
   --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
-  --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --serif: "STIX Two Text", "Iowan Old Style", Georgia, serif;
 }
 :root[data-mode=night] {
   color-scheme: dark;
-  --bg: #141b29;
-  --ink: #f0f3fa;
-  --text: #d9dfeb;
-  --muted: #afbacd;
-  --link: #9fbfff;
-  --line: #344156;
-  --wash: #202c40;
-  --edge-0: #799eef;
-  --edge-1: #ed9573;
-  --edge-2: #69bbb3;
-  --edge-3: #657998;
+  --bg: #141c22;
+  --ink: #fffaf2;
+  --text: #e7e8e6;
+  --muted: #b8c2c6;
+  --link: #91d7cd;
+  --mark: #f0ad90;
+  --line: #3f4d52;
+  --wash: #25363b;
 }
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 1rem/1.6 var(--sans);
+  font: 425 1.18rem/1.5 var(--serif);
 }
-.wrap { width: min(72rem, 89%); margin: auto }
+.wrap { width: min(73rem, 89%); margin: auto }
 h1, h2, h3, p, ol, ul { margin: 0; padding: 0 }
-h1, h2, h3 { font: 400 2rem/1.2 var(--serif); letter-spacing: -.03em; color: var(--ink) }
+h1, h2, h3 { font: 570 2.12rem/1.2 var(--serif); letter-spacing: -.028em; color: var(--ink) }
 a { color: var(--link); text-decoration: none; text-underline-offset: .19em; text-decoration-thickness: 1px }
 a:hover, a:focus-visible { text-decoration: underline }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 4px }
@@ -95,13 +103,19 @@ header {
   align-items: center;
 }
 nav, .contact, footer { display: flex; align-items: center; flex-wrap: wrap }
-header nav { grid-area: nav; gap: 2rem; font-size: 1rem }
-nav a { color: var(--muted); font-weight: 500 }
-header nav a { padding: 1.3rem 0; border-bottom: 2px solid transparent }
+header nav {
+  grid-area: nav;
+  gap: 2.2rem;
+  text-transform: uppercase;
+  letter-spacing: .095em;
+  font: 600 .93rem/1.45 var(--sans);
+}
+nav a { color: var(--text) }
+header nav a { padding: 1.4rem 0 1.25rem; border-bottom: 2px solid transparent }
 nav a[aria-current], nav a:hover { color: var(--link); text-decoration: none }
-header nav a[aria-current] { border-color: currentColor }
-.contact { grid-area: contact; gap: 1.6rem; font-size: .94rem }
-.contact a { color: var(--muted) }
+header nav a[aria-current] { color: var(--mark); border-color: currentColor }
+.contact { grid-area: contact; gap: 1.6rem; font-size: 1.07rem; font-weight: 460 }
+.contact a { color: var(--text) }
 .contact a:hover { color: var(--link) }
 #theme {
   grid-area: theme;
@@ -125,30 +139,32 @@ header nav a[aria-current] { border-color: currentColor }
   grid-template-areas: "name art" "affiliation art";
   grid-template-columns: 1fr 18rem;
   align-items: center;
-  border-block: 1px solid var(--line);
-  padding: 2.05rem 0 2.25rem;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--ink);
+  padding: 1.85rem 0 1.95rem;
 }
 h1 {
   grid-area: name;
   align-self: end;
-  font: 400 clamp(4.2rem, 6.6vw, 5.65rem)/1.04 "Baskerville", "Baskerville Old Face", "Times New Roman", serif;
-  letter-spacing: -.043em;
+  font: 540 clamp(4.2rem, 6.65vw, 6rem)/1.04 var(--serif);
+  letter-spacing: -.037em;
+  word-spacing: .035em;
 }
 h1 a { color: inherit }
 h1 a:hover { text-decoration: none }
 h1 span {
   display: inline-block;
-  font: 400 .39em/1.2 "Kaiti SC", KaiTi, STKaiti, "Songti SC", SimSun, serif;
-  letter-spacing: .09em;
-  color: var(--link);
-  margin-left: .25em;
-  vertical-align: .12em;
+  font: 400 .37em/1.2 "Kaiti SC", KaiTi, STKaiti, "Songti SC", SimSun, serif;
+  letter-spacing: .075em;
+  color: var(--mark);
+  margin-left: .17em;
+  vertical-align: .18em;
 }
-.affiliation { grid-area: affiliation; align-self: start; color: var(--muted); font-size: 1.08rem; margin-top: 1.2rem }
+.affiliation { grid-area: affiliation; align-self: start; font-size: 1.24rem; line-height: 1.4; margin-top: 1.1rem }
 .affiliation p + p { margin-top: .15rem }
 .affiliation strong { color: var(--ink); font-weight: 600 }
-.affiliation span::before { content: "·"; margin: 0 .4em }
-#cube { grid-area: art; justify-self: center; width: min(100%, 15.7rem); height: auto; color: var(--ink) }
+.affiliation span::before { content: "·"; margin: 0 .4em; color: var(--mark) }
+#fano { grid-area: art; justify-self: center; width: min(100%, 16rem); height: auto; color: var(--ink) }
 .compact {
   grid-template-areas: "identity nav contact theme";
   grid-template-columns: auto 1fr auto auto;
@@ -157,7 +173,7 @@ h1 span {
 .compact .identity { display: block; padding: 0 3.25rem 0 0; border: 0 }
 .compact h1 { font-size: 2rem }
 .compact h1 span { font-size: .58em }
-.compact .affiliation, .compact #cube { display: none }
+.compact .affiliation, .compact #fano { display: none }
 
 /* Profile */
 main { padding-top: 2.55rem }
@@ -170,69 +186,87 @@ main section[id], .paper { scroll-margin-top: 1.5rem }
   gap: 2.6rem clamp(4rem, 7.5vw, 7rem);
 }
 .about p {
-  font: 1.16rem/1.66 var(--serif);
-  margin-top: .95rem;
+  font-size: 1.26rem;
+  line-height: 1.62;
+  margin-top: .9rem;
   text-wrap: pretty;
 }
-.about a { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--link) 35%, transparent) }
+.about p:first-of-type { text-wrap: balance }
+.about a { font-weight: 500; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--link) 35%, transparent) }
 .about a:hover { text-decoration-color: currentColor }
-aside { padding-top: .26rem }
-aside h2 { font-size: 1.55rem }
-aside ul { margin-top: .85rem; list-style: none }
-aside li + li { margin-top: .46rem }
+aside { padding-top: .4rem }
+aside h2 {
+  font: 650 .95rem/1.5 var(--sans);
+  color: var(--mark);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+aside ul { margin-top: 1.05rem; list-style: none }
+aside li + li { margin-top: .36rem }
+aside a { font-weight: 500 }
 .interests li { display: flex; align-items: center; gap: .75rem }
 .interests li::before {
   content: "";
-  flex: 0 0 .42rem;
-  height: .42rem;
-  background: var(--edge-0);
-  border-radius: 50%;
+  flex: 0 0 .32rem;
+  height: .32rem;
+  background: var(--ink);
+  transform: rotate(45deg);
 }
-.interests li:nth-child(2)::before { background: var(--edge-1) }
-.interests li:nth-child(3)::before { background: var(--edge-2) }
-aside section + section { margin-top: 1.6rem; padding-top: 1.45rem; border-top: 1px solid var(--line) }
-#coauthors { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 2.25rem }
+aside section + section { margin-top: 1.95rem; padding-top: 1.6rem; border-top: 1px solid var(--line) }
+#coauthors { grid-column: 1 / -1 }
+#coauthors h2, .pub-group h3 { display: flex; align-items: center; gap: 1.2rem }
+#coauthors h2::after, .pub-group h3::after { content: ""; flex: 1; height: 1px; background: var(--line) }
 #coauthors p {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 1.4rem;
-  gap: .55rem 1.5rem;
+  margin-top: 1rem;
+  gap: .6rem 1.5rem;
 }
-.person small { font-size: .86em; color: var(--muted); margin-left: .15em; font-variant-numeric: tabular-nums }
+.person { text-wrap: balance }
+.person a { color: var(--text); font-weight: 470 }
+.person a:hover { color: var(--link) }
+.person small { font-size: .85em; color: var(--mark); margin-left: .1em; font-variant-numeric: tabular-nums }
 
 /* Publications */
 #home:not([hidden]) + #publications { margin-top: 3rem }
 .publication-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem }
-.publication-heading h2 { font-size: 2.65rem }
-.publication-views, .publication-topics { gap: .7rem 1.55rem }
+.publication-heading h2 { font-size: 3.35rem; font-weight: 545; letter-spacing: -.035em }
+.publication-views, .publication-topics { gap: .7rem 1.55rem; font: 600 1.045rem/1.5 var(--sans) }
 .publication-views a, .publication-topics a { padding: .24rem 0; border-bottom: 2px solid transparent }
 .publication-views a[aria-current], .publication-topics a[aria-current] { border-color: currentColor }
 .publication-topics, .publication-selection { margin-top: 1.3rem; color: var(--muted) }
 .pub-group { margin-top: 1.85rem }
 .pub-group:not([hidden]) ~ .pub-group, .thesis { margin-top: 2.2rem }
-.pub-group h3 {
-  font: 600 1.06rem/1.45 var(--sans);
-  letter-spacing: 0;
-  padding: .5rem .95rem;
-  background: var(--wash);
-  border-inline-start: 3px solid var(--link);
-}
+.pub-group h3 { font-size: 1.52rem; font-weight: 590; letter-spacing: -.014em }
 .paperlist, .thesis-entry {
-  margin-top: 1.05rem;
-  line-height: 1.7;
-  letter-spacing: -.007em;
+  margin-top: .95rem;
+  font-size: 1.12rem;
+  line-height: 1.58;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
-.paperlist { padding-inline-start: 2em }
-.thesis-entry { padding-inline-start: 1.1rem }
-.paperlist li { padding-inline-start: .32rem }
+@counter-style citation {
+  system: extends decimal;
+  prefix: "[";
+  suffix: "] ";
+}
+.paperlist { padding-inline-start: 2em; list-style-type: citation }
+.paperlist li { padding-inline-start: .4rem }
 .paperlist li + li { margin-top: .72rem }
-.paperlist li::marker { color: var(--muted); font-variant-numeric: tabular-nums }
-.paper strong { font-weight: 600 }
+.paperlist li::marker {
+  color: var(--mark);
+  font-size: .94em;
+  font-weight: 520;
+  font-variant-numeric: tabular-nums;
+}
+.paper strong { color: var(--ink); font-weight: 690 }
+.paper .title a { font-weight: 530 }
 .paper .title:not(:has(a)), .thesis-entry cite { color: var(--ink); font-style: italic }
-.paper .venue, .paper .status { color: var(--muted); font-size: .95em }
-.preprint-link, .status { white-space: nowrap }
+.paper .status { white-space: nowrap; color: var(--muted); font-size: .95em }
+.versions { white-space: nowrap; margin-left: .12em }
+.versions a { font-weight: 550; font-size: .95em; color: var(--mark) }
+.versions a::before { content: "[" }
+.versions a::after { content: "]" }
 .paper:target { background: var(--wash); outline: .3rem solid var(--wash) }
 
 footer {
@@ -241,15 +275,16 @@ footer {
   margin-top: 3.35rem;
   padding: 1.4rem 0 2.3rem;
   border-top: 1px solid var(--line);
-  font-size: .9rem;
+  font-size: 1rem;
   color: var(--muted);
 }
 footer a { color: inherit }
 footer a:hover { color: var(--link) }
 
 @media (min-width: 58rem) {
-  .wrap:has(header.compact) { width: min(102rem, 93%) }
-  .paperlist, .thesis-entry { font-size: clamp(.965rem, 1.1vw, 1rem) }
+  .wrap:has(header.compact) { width: min(105rem, 94%) }
+  .paperlist, .thesis-entry { font-size: clamp(1rem, 1.156vw, 1.12rem); letter-spacing: -.007em }
+  .paper .by, .paper .venue { font-size: .96em }
 }
 @media (max-width: 70rem) {
   .wrap { width: 91% }
@@ -257,16 +292,18 @@ footer a:hover { color: var(--link) }
   .home { column-gap: 3.5rem }
   .compact .identity { padding-right: 2.2rem }
   .compact h1 span { display: none }
-  #cube { width: 13.5rem }
+  #fano { width: 13.5rem }
   #coauthors p { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 }
 @media (max-width: 58rem) {
   .compact .identity { padding-right: 1.6rem }
   .contact, header nav { gap: 1.2rem }
   #theme { margin-left: .75rem }
-  .affiliation { font-size: 1rem }
+  .affiliation { font-size: 1.1rem }
   .identity { grid-template-columns: minmax(0, 1fr) 11rem }
-  #cube { width: 100% }
+  #fano { width: 100% }
+  .compact nav { letter-spacing: .035em; font-size: .85rem }
+  .compact .contact { font-size: 1rem }
   .home { grid-template-columns: 1fr; gap: 2rem }
   aside { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; padding-top: 1.9rem; border-top: 1px solid var(--line) }
   aside section + section { border: 0; padding: 0; margin: 0 }
@@ -284,25 +321,24 @@ footer a:hover { color: var(--link) }
   }
   h1 { align-self: center; font-size: clamp(2.85rem, 9vw, 4.3rem) }
   .affiliation { margin-top: .8rem }
-  .contact { font-size: .92rem; padding: .85rem 0 1.55rem; border-bottom: 1px solid var(--line) }
+  .contact { font-size: 1rem; padding: .85rem 0 1.55rem; border-bottom: 1px solid var(--line) }
   .contact a { color: var(--link) }
   .compact { grid-template-areas: "identity nav theme" "contact contact contact"; grid-template-columns: 1fr auto auto }
   .compact .identity { padding-right: .85rem }
   .compact .contact { border-top: 1px solid var(--line); border-bottom: 0; padding: .65rem 0 }
-  .compact nav { gap: 1.15rem }
+  .compact nav { gap: 1.15rem; text-transform: none; letter-spacing: 0; font-size: 1rem }
   main { padding-top: 1.9rem }
   h2 { font-size: 1.85rem }
-  .about p { font-size: 1.1rem }
-  #coauthors { padding-top: 1.8rem }
+  .about p { font-size: 1.18rem }
   #coauthors p { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .publication-heading h2 { font-size: 2.25rem }
+  .publication-heading h2 { font-size: 2.65rem }
 }
 @media (max-width: 36rem) {
   .wrap { width: calc(100% - 2.5rem) }
   .identity { grid-template-columns: minmax(0, 1fr) min(28vw, 7.25rem); column-gap: .4rem }
   h1 { font-size: clamp(2.35rem, 10.5vw, 3.65rem) }
   h1 span { display: block; margin: .35rem 0 0; font-size: .47em }
-  .affiliation { font-size: .955rem; margin-top: 1.15rem }
+  .affiliation { font-size: 1.1rem; margin-top: 1.15rem }
   .affiliation span { display: block }
   .affiliation span::before { content: none }
   .affiliation p + p { margin-top: 0 }
@@ -311,19 +347,18 @@ footer a:hover { color: var(--link) }
   .compact nav { font-size: .92rem; gap: 1rem }
   .compact #theme { margin-left: .35rem }
   aside { grid-template-columns: 1fr; gap: 1.6rem }
-  #coauthors p { font-size: .93rem; gap: .6rem .9rem }
+  #coauthors p { font-size: 1.04rem; gap: .6rem .9rem }
   .publication-heading { flex-direction: column; align-items: flex-start; gap: .7rem }
   .publication-topics, .publication-views { font-size: .95rem; gap: .35rem 1.2rem }
   .pub-group { margin-top: 1.35rem }
-  .pub-group h3 { font-size: 1rem; padding: .5rem .75rem }
-  .paperlist { padding-inline-start: 1.65rem }
+  .pub-group h3 { font-size: 1.35rem; gap: .7rem }
+  .paperlist { padding-inline-start: 1.95rem }
   .paperlist li { padding-inline-start: .1rem }
-  .thesis-entry { padding-inline-start: 0 }
   footer { flex-direction: column; align-items: flex-start; margin-top: 2.25rem }
 }
 @media (max-width: 23rem) {
   .wrap { width: calc(100% - 2rem) }
-  .contact { font-size: .88rem; gap: .25rem .7rem }
+  header .contact, .compact .contact { font-size: .91rem; gap: .25rem .7rem }
   .compact .identity { padding-right: .45rem }
   .compact h1 { font-size: 1.35rem }
   .compact nav { gap: .6rem; font-size: .85rem }
@@ -335,10 +370,11 @@ footer a:hover { color: var(--link) }
     --text: #111;
     --muted: #333;
     --link: #111;
+    --mark: #222;
     --line: #ccc;
   }
   .wrap { width: 100% }
-  nav, #theme, footer, #cube { display: none }
+  nav, #theme, footer, #fano { display: none }
   header, .compact, .identity { display: block }
   .identity { border: 0 }
   .paper { break-inside: avoid }
@@ -368,7 +404,7 @@ footer a:hover { color: var(--link) }
       <p><strong>PhD candidate</strong> <span>School of Mathematics and Statistics</span></p>
       <p>Northwestern Polytechnical University <span>Xi’an, China</span></p>
     </div>
-    <canvas id="cube" width="552" height="448" role="img" aria-label="A properly edge-colored four-dimensional cube" hidden></canvas>
+    <canvas id="fano" width="552" height="460" role="img" aria-label="The Fano matroid with the three elements of a basis circled" hidden></canvas>
   </div>
 </header>
 <main>
@@ -376,15 +412,15 @@ footer a:hover { color: var(--link) }
     <section class="about" id="about">
       <h2>About me</h2>
       <p>I am a PhD candidate at <a href="https://www.nwpu.edu.cn/">Northwestern Polytechnical University</a>, advised by Professor <a href="https://math.nwpu.edu.cn/info/1052/42067.htm">Shenggui Zhang</a>.</p>
-      <p>I work in graph theory and theoretical computer science. I am particularly interested in approximation algorithms, matroid theory, and random graphs.</p>
+      <p>I work in graph theory and theoretical computer science. I am particularly interested in matroid optimization, approximation algorithms, and random graphs.</p>
       <p>In the fall of 2023, I visited the Department of Operations Research at Eötvös Loránd University (ELTE) in Budapest. There I worked with <a href="https://berkri.web.elte.hu/">Kristóf Bérczi</a>. From 2024 to 2026, Kristóf hosted me at ELTE as a long-term visitor in the <a href="https://berkri.web.elte.hu/memmorg/index.php/visitors/">MTA–ELTE Matroid Optimization Research Group</a>.</p>
     </section>
     <aside>
       <section>
         <h2>Research interests</h2>
         <ul class="interests">
+          <li><a href="#matroids">Matroid optimization</a></li>
           <li>Approximation algorithms</li>
-          <li><a href="#matroids">Matroid theory</a></li>
           <li><a href="#random">Random graph theory</a></li>
         </ul>
       </section>
@@ -445,7 +481,7 @@ footer a:hover { color: var(--link) }
       <span class="by">Xiamiao Zhao, Zixuan Yang, Yichen Wang, <strong>Yuhang Bai</strong>, Junpeng Zhou</span>, <span class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0012365X26005649">On Turán-type problems for Berge matchings</a></span>, <span class="venue"><em>Discrete Mathematics</em> 350(3) (2027), 115540</span>.
     </li>
     <li class="paper" id="paper-turan" data-subject="extremal" data-year="2027" data-authors="Yichen Wang|Zixuan Yang|Xiamiao Zhao|Yuhang Bai|Junpeng Zhou">
-      <span class="by">Yichen Wang, Zixuan Yang, Xiamiao Zhao, <strong>Yuhang Bai</strong>, Junpeng Zhou</span>, <span class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0012365X26004279">The Turán number of Berge matchings</a></span>, <span class="venue"><em>Discrete Mathematics</em> 350(1) (2027), 115403 &middot; <a class="preprint-link" href="https://arxiv.org/abs/2510.05422v2">arXiv:2510.05422v2 (2026)</a></span>.
+      <span class="by">Yichen Wang, Zixuan Yang, Xiamiao Zhao, <strong>Yuhang Bai</strong>, Junpeng Zhou</span>, <span class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0012365X26004279">The Turán number of Berge matchings</a></span>, <span class="venue"><em>Discrete Mathematics</em> 350(1) (2027), 115403</span>. <span class="versions"><a href="https://arxiv.org/abs/2510.05422v2">arXiv</a></span>
     </li>
   </ol>
 </section>
@@ -453,7 +489,7 @@ footer a:hover { color: var(--link) }
   <h3>2026</h3>
   <ol class="paperlist" reversed start="4">
     <li class="paper" id="paper-forests" data-subject="matroids" data-year="2026" data-authors="Yuhang Bai|Kristóf Bérczi|Gergely Csáji|Tamás Schwarcz">
-      <span class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi, Gergely Csáji, Tamás Schwarcz</span>, <span class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0195669825001581">Approximating maximum-size properly colored forests</a></span>, <span class="venue"><em>European Journal of Combinatorics</em> 132 (2026), 104269 &middot; <a href="https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2024.14"><em>ESA 2024</em></a>, LIPIcs 308, 14:1–14:18 &middot; <a class="preprint-link" href="https://arxiv.org/abs/2402.00834">arXiv:2402.00834 (2024)</a></span>.
+      <span class="by"><strong>Yuhang Bai</strong>, Kristóf Bérczi, Gergely Csáji, Tamás Schwarcz</span>, <span class="title"><a href="https://www.sciencedirect.com/science/article/pii/S0195669825001581">Approximating maximum-size properly colored forests</a></span>, <span class="venue"><em>European Journal of Combinatorics</em> 132 (2026), 104269</span>. <span class="versions"><a href="https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2024.14">ESA</a> <a href="https://arxiv.org/abs/2402.00834">arXiv</a></span>
     </li>
     <li class="paper" id="paper-parameterized" data-subject="matroids" data-year="2026" data-authors="Yuhang Bai|Shenggui Zhang|Yandong Bai|Jianhua Tu">
       <span class="by"><strong>Yuhang Bai</strong>, Shenggui Zhang, Yandong Bai, Jianhua Tu</span>, <span class="title"><a href="https://www.sciencedirect.com/science/article/abs/pii/S0166218X26003094">The parameterized complexity of the properly colored spanning tree problem</a></span>, <span class="venue"><em>Discrete Applied Mathematics</em> 392 (2026), 89–101</span>.
@@ -497,44 +533,68 @@ const q = selector => document.querySelector(selector);
 const mode = q('#theme');
 const root = document.documentElement;
 const header = q('header');
+const smallDiagram = matchMedia('(max-width: 50rem)');
 
-// Each direction of the projected hypercube gets its own edge color.
-function drawCube() {
-  const canvas = q('#cube');
+// The three corners are a basis. The sides, medians and circle are the seven lines.
+function drawFano() {
+  const canvas = q('#fano');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const colors = getComputedStyle(canvas);
-  const directions = [[90, 30], [38, 72], [-38, 72], [-90, 30]];
-  const vertices = [[138, 10]];
-  for (const [dx, dy] of directions) {
-    vertices.push(...vertices.map(([x, y]) => [x + dx, y + dy]));
-  }
+  const paper = colors.getPropertyValue('--bg');
+  const accent = colors.getPropertyValue('--mark');
+  const teal = colors.getPropertyValue('--link');
+  const ink = colors.color;
+  const small = smallDiagram.matches;
+  const halfSide = 119;
+  const radius = halfSide / Math.sqrt(3);
+  const corners = [[0, -2 * radius], [halfSide, radius], [-halfSide, radius]];
+  const midpoints = corners.map(([x, y]) => [-x / 2, -y / 2]);
 
   ctx.setTransform(2, 0, 0, 2, 0, 0);
-  ctx.clearRect(0, 0, 276, 224);
-  ctx.lineWidth = 2.25;
-  directions.forEach(([dx, dy], axis) => {
-    ctx.strokeStyle = colors.getPropertyValue('--edge-' + axis);
-    ctx.beginPath();
-    vertices.forEach(([x, y], index) => {
-      if (index & (1 << axis)) return;
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + dx, y + dy);
-    });
-    ctx.stroke();
+  ctx.clearRect(0, 0, 276, 230);
+  ctx.translate(138, 115 + radius / 2);
+
+  ctx.beginPath();
+  ctx.moveTo(...corners[0]);
+  ctx.lineTo(...corners[1]);
+  ctx.lineTo(...corners[2]);
+  ctx.closePath();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = small ? 3.2 : 1.9;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, 2 * Math.PI);
+  corners.forEach((point, i) => {
+    ctx.moveTo(...point);
+    ctx.lineTo(...midpoints[i]);
   });
-  ctx.fillStyle = colors.color;
-  for (const [x, y] of vertices) {
+  ctx.strokeStyle = teal;
+  ctx.lineWidth = small ? 2.65 : 1.55;
+  ctx.stroke();
+
+  function dot([x, y], size, fill, stroke) {
     ctx.beginPath();
-    ctx.arc(x, y, 5.2, 0, 2 * Math.PI);
+    ctx.arc(x, y, size, 0, 2 * Math.PI);
+    ctx.fillStyle = fill;
     ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  }
+
+  for (const point of [[0, 0], ...midpoints]) dot(point, small ? 7 : 5.4, ink, paper);
+  for (const point of corners) {
+    dot(point, small ? 10.5 : 9.2, paper, accent);
+    dot(point, 6.75, accent, paper);
   }
   canvas.hidden = false;
 }
+smallDiagram.addEventListener('change', drawFano);
 
 function syncTheme() {
   mode.setAttribute('aria-pressed', String(root.dataset.mode === 'night'));
-  drawCube();
+  drawFano();
 }
 
 mode.hidden = false;
