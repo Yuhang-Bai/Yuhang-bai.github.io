@@ -1,0 +1,239 @@
+'use strict';
+let article, parsed, nodes=[], byId, current, trail=[], index=-1, mode='graph', focusOnly=false, relationTab='deps';
+const hiddenKinds=new Set(), catalog=new Map();
+const active=()=>byId.get(current);
+const isRead=id=>article.read.includes(id);
+let database=null, dbWarned=false;
+const progressKey=id=>'shumai-progress-v1:'+id;
+function restoreProgress(paper){
+  try{
+    const recent=JSON.parse(localStorage.getItem(progressKey(paper.id)));
+    if(recent&&recent.time>=paper.time&&Array.isArray(recent.read)){
+      paper.done=recent.done===true;paper.read=recent.read;
+      paper.selected=recent.selected;paper.time=recent.time;
+    }
+  }catch{}
+  return paper;
+}
+function dbWarning(){
+  if(!dbWarned){dbWarned=true;notify('浏览器无法保存进度，请从文章菜单导出备份。')}
+}
+function remember(){
+  article.selected=current;
+  article.time=Date.now();
+  article.total=nodes.length;
+  catalog.set(article.id,article);
+  // An immediate reload can interrupt a pending IndexedDB transaction.
+  try{
+    const {done,read,selected,time}=article;
+    localStorage.setItem(progressKey(article.id),JSON.stringify({done,read,selected,time}));
+  }catch{}
+  if(database){
+    try{
+      const transaction=database.transaction('papers','readwrite');
+      transaction.objectStore('papers').put(article);
+      const saved=new Promise(resolve=>{
+        transaction.oncomplete=()=>resolve(true);
+        transaction.onabort=()=>{dbWarning();resolve(false)};
+      });
+      transaction.commit?.();
+      return saved;
+    }catch{dbWarning()}
+  }
+  return Promise.resolve(false);
+}
+async function recover(){
+  try{
+    const saved=await new Promise((resolve,reject)=>{
+      const request=indexedDB.open('shumai-reader-v1',1);
+      request.onupgradeneeded=()=>request.result.createObjectStore('papers',{keyPath:'id'});
+      request.onerror=reject;request.onblocked=reject;
+      request.onsuccess=()=>{
+        database=request.result;
+        const q=database.transaction('papers').objectStore('papers').getAll();
+        q.onsuccess=()=>resolve(q.result);q.onerror=reject;
+      };
+    });
+    for(const s of saved)catalog.set(s.id,restoreProgress(s));
+  }catch{dbWarning()}
+  if(!catalog.has('demo'))catalog.set('demo',restoreProgress({id:'demo',text:EXAMPLE,title:'紧致性与连续函数的极值',read:[],done:false,total:8,edits:{},time:0}));
+  const newest=[...catalog.values()].sort((a,b)=>b.time-a.time)[0];
+  try{loadArticle(newest)}catch{loadArticle(catalog.get('demo'));notify('上次打开的文章读取失败，已切换到示例。')}
+}
+function reindex(){
+  nodes=Paper.link(parsed.nodes,article.edits);
+  byId=new Map(nodes.map(n=>[n.id,n]));
+}
+function loadArticle(record,data,openReader=!mobile()){
+  const parsedData=data||Paper.parse(record.text,record.title);
+  if(!parsedData.nodes.length)throw Error('没有找到节点。请检查标题、编号或 LaTeX 环境。');
+  parsed=parsedData;article=record;
+  reindex();
+  article.read=article.read.filter(id=>byId.has(id));
+  current=byId.has(article.selected)?article.selected:(nodes.find(n=>n.kind==='thm')||nodes[0]).id;
+  setMacros(parsed.macros);
+  trail=[{id:current,y:0}];index=0;focusOnly=false;hiddenKinds.clear();relationTab='deps';
+  mode='graph';closePopups();clearSearch();$('#detail').hidden=!openReader;
+  updateHead();setView();renderReader();
+  if(view.z<0.47)locateCurrent();
+  return remember();
+}
+function updateHead(){
+  document.title=article.title+' · 数脉';
+  $('#paperTitle').textContent=article.title;
+  $('#paperTag').hidden=article.id!=='demo';
+  $('#finished').setAttribute('aria-pressed',article.done);
+  $('#finished').innerHTML=ico(article.done?'checked':'empty')+'<span>'+(article.done?'已读完':'标记读完')+'</span>';
+  $('#finished').title=article.done?'取消整篇已读完标记':'标记整篇文章已读完';
+  $('#finished').setAttribute('aria-label',$('#finished').title);
+}
+$('#finished').onclick=()=>{
+  article.done=!article.done;remember();updateHead();
+  notify(article.done?'整篇文章已标记为读完':'已取消整篇读完标记');
+};
+function visit(id,source='link'){
+  if(!byId.has(id))return;
+  hidePeek();closePopups();clearSearch();
+  if($('#dialog').open)$('#dialog').close();
+  if(current!==id){
+    trail[index].y=$('#reader').scrollTop;
+    trail.splice(index+1);trail.push({id,y:0});index++;
+  }
+  navigate(id,source);
+}
+function navigate(id,source){
+  const wasHidden=$('#detail').hidden;
+  current=id;relationTab='deps';
+  const reveal=hiddenKinds.delete(active().kind);
+  $('#detail').hidden=false;
+  renderReader();
+  if(focusOnly||reveal||wasHidden)drawGraph();
+  else highlight();
+  if(mode==='list'){
+    renderList();
+    const row=$('#list [aria-current="true"]');if(row)row.scrollIntoView({block:'nearest'});
+  }else if(source!=='node'||wasHidden)locateCurrent();
+  remember();
+}
+function move(step){
+  if(!trail[index+step])return;
+  hidePeek();trail[index].y=$('#reader').scrollTop;index+=step;
+  navigate(trail[index].id,'history');
+  $('#reader').scrollTop=trail[index].y;
+}
+$('#back').onclick=()=>move(-1);$('#forward').onclick=()=>move(1);
+function closeReader(){
+  $('#detail').hidden=true;hidePeek();
+  updatePhone();if(!mobile())fit();
+}
+$('#close').onclick=closeReader;
+function updatePhone(){
+  const peek=$('#phonePeek');
+  peek.hidden=!$('#detail').hidden||!active();
+  if(!peek.hidden)peek.innerHTML=`<button data-go="${current}">${badge(active())}<b>${esc(simpleMath(keyTitle(active())))}</b>${ico('right')}</button>`;
+}
+function readButton(){
+  const read=isRead(current);
+  $('#read').innerHTML=ico(read?'checked':'empty')+(read?'已读':'标记已读');
+  $('#read').setAttribute('aria-pressed',read);
+}
+function renderReader(){
+  const n=active();if(!n)return;
+  $('#back').disabled=index===0;$('#forward').disabled=index>=trail.length-1;
+  $('#back').title=index?'返回 '+keyTitle(byId.get(trail[index-1].id)):'没有上一节点';
+  $('#forward').title=index<trail.length-1?'前往 '+keyTitle(byId.get(trail[index+1].id)):'没有下一节点';
+  const reader=$('#reader');
+  const missing=n.missing.filter(t=>!/^(?:eq|fig|sec|tab|app|alg|chapter)[:_-]/i.test(t));
+  reader.innerHTML=`<div class="statement">
+    <div class="nodeTop">${badge(n,'tinted')}<button id="read" aria-pressed="false"></button></div>
+    <h1>${inText(n.name||Paper.titleOf(n))}</h1>
+    <div class="prose">${partsHTML(n.bodyParts)||'<span class="muted">正文为空，可在原文中补充。</span>'}</div>
+    ${n.proof?`<details id="proof" ${n.proof.length<450?'open':''}><summary>${ico('down')}证明</summary><div class="prose proofText">${partsHTML(n.proofParts)}<span class="qed">□</span></div></details>`:''}
+    ${missing.length?`<div class="warning">未定位的引用 · ${esc(missing.join('、'))}</div>`:''}
+    <button class="lineLink" id="jumpSource" title="在原文中定位">${ico('paper')}<span>${esc(n.section?n.section.replace(/^(\d+)(\s+)/,'§ $1 '):'查看原文')}</span>· ${n.page?'第 '+n.page+' 页':'第 '+n.line+' 行'}</button>
+    </div>
+    <div id="relations"><div class="tabs"><button data-tab="deps">依赖项 <span>${n.deps.length}</span></button><button data-tab="used">被引用 <span>${n.used.length}</span></button></div><div id="connections"></div></div>`;
+  typeset(reader);readButton();
+  if(n.deps.length===0&&n.used.length)relationTab='used';
+  renderRelations();reader.scrollTop=0;
+  $('#read').onclick=()=>{
+    if(isRead(current))article.read=article.read.filter(id=>id!==current);
+    else article.read.push(current);
+    remember();readButton();highlight();
+    if(mode==='list')renderList();
+    notify(`已读 ${article.read.length} / ${nodes.length} 个节点`);
+  };
+  $('#jumpSource').onclick=()=>showSource(n.line);
+  for(const b of $$('[data-tab]'))b.onclick=()=>{relationTab=b.dataset.tab;renderRelations()};
+  updatePhone();
+}
+function renderRelations(){
+  for(const b of $$('[data-tab]'))b.setAttribute('aria-pressed',b.dataset.tab===relationTab);
+  const edges=active()[relationTab];
+  const box=$('#connections');
+  box.innerHTML=edges.map(e=>{
+    const n=byId.get(e.id);
+    const reason=e.type==='term'?'术语匹配':e.type==='manual'?'手动添加':e.where==='proof'?'证明引用':'正文引用';
+    return `<button class="connection" data-go="${n.id}" title="${reason} ${esc(e.surface)}">${badge(n)}<span class="connName">${inText(keyTitle(n))}</span><small>${reason}</small>${ico('right')}</button>`;
+  }).join('')||`<p class="muted">${relationTab==='deps'?'没有识别到前置节点。':'没有识别到其他节点引用此项。'}</p>`;
+  typeset(box);
+}
+let peekTimer;
+function hidePeek(){clearTimeout(peekTimer);$('#peek').hidden=true}
+function showPeek(target){
+  hidePeek();
+  if(mobile()||$('#dialog').open)return;
+  const n=byId.get(target.dataset.go);
+  if(!n)return;
+  peekTimer=setTimeout(()=>{
+    if(!target.isConnected)return;
+    const el=$('#peek'),r=target.getBoundingClientRect();
+    const short=n.statement.length>165?n.statement.slice(0,162)+'…':n.statement;
+    el.innerHTML=`<div>${badge(n)} <strong>${inText(n.name)}</strong></div><p>${inText(short)}</p>`;
+    typeset(el);el.hidden=false;
+    el.style.left=Math.max(10,Math.min(r.x-12,innerWidth-el.offsetWidth-16))+'px';
+    el.style.top=(r.top>el.offsetHeight+15?r.top-el.offsetHeight-9:Math.min(innerHeight-el.offsetHeight-10,r.bottom+9))+'px';
+  },330);
+}
+document.addEventListener('pointerover',e=>{
+  const t=e.target.closest('#reader [data-go]');
+  if(t&&!t.contains(e.relatedTarget))showPeek(t);
+});
+document.addEventListener('pointerout',e=>{
+  const t=e.target.closest('#reader [data-go]');
+  if(t&&!t.contains(e.relatedTarget))hidePeek();
+});
+$('#reader').onscroll=hidePeek;
+document.addEventListener('click',e=>{
+  const dest=e.target.closest('[data-go]');
+  if(dest){visit(dest.dataset.go,dest.classList.contains('vertex')?'node':'link');return}
+  const symbols=e.target.closest('[data-symbols]');
+  if(symbols){
+    openDialog('公式中的定义','<div class="dlgBody">'+JSON.parse(symbols.dataset.symbols).map(h=>{
+      const n=byId.get(h.id);return `<button class="connection" data-go="${n.id}">${badge(n)}<b class="connName">${esc(keyTitle(n))}</b>${mathMarkup(h.symbol)}${ico('right')}</button>`;
+    }).join('')+'</div>');typeset($('#dialog'));
+  }
+  if(!e.target.closest('.paper-control')){$('#shelf').hidden=true;$('#choose').setAttribute('aria-expanded','false')}
+  if(!e.target.closest('#searchBox'))$('#results').hidden=true;
+});
+document.addEventListener('keydown',e=>{
+  if($('#dialog').open)return;
+  if(e.key==='Escape'){
+    if(!$('#shelf').hidden||!$('#results').hidden||document.activeElement===$('#search')){
+      closePopups();clearSearch();$('#search').blur();
+    }else if(!$('#detail').hidden)closeReader();
+    return;
+  }
+  if(e.target.matches('input,textarea'))return;
+  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();$('#search').focus()}
+  if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}
+});
+$('#edit').onclick=()=>editNode();
+$('#source').onclick=()=>showSource();
+$('#help').onclick=()=>showHelp();
+$('#import').onclick=()=>importDialog();
+$('#choose').onclick=()=>toggleShelf();
+$('#dialog').onclick=e=>{
+  if(e.target!==$('#dialog'))return;
+  const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();
+};

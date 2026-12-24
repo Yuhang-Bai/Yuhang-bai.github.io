@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="在浏览器内解析 LaTeX、PDF 或数学文章，生成可逐层查阅的定理、引理与定义依赖图。">
+<meta name="referrer" content="no-referrer">
+<title>数脉 · 数学论文阅读器</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="dialogs.css">
+<script src="math-config.js"></script>
+<script async src="vendor/tex-svg.js"></script>
+<script defer src="example.js"></script>
+<script defer src="parser.js"></script>
+<script defer src="graph.js"></script>
+<script defer src="pdf.js"></script>
+<script defer src="ui.js"></script>
+<script defer src="app.js"></script>
+<script defer src="view.js"></script>
+<script defer src="documents.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="mark.svg" width="35" height="35" alt=""><b>数脉</b></div>
+  <span class="sep"></span>
+  <div class="paper-control">
+    <button id="choose" aria-haspopup="true" aria-expanded="false"><i data-icon="paper"></i><strong id="paperTitle"></strong><small id="paperTag">示例</small><i data-icon="down"></i></button>
+    <div id="shelf" class="popup" hidden></div>
+  </div>
+  <nav>
+    <button id="help" class="ico" aria-label="使用帮助" title="使用帮助"><i data-icon="help"></i></button>
+    <button id="source" class="textBtn" title="查看或编辑原文"><i data-icon="book"></i><span>原文</span></button>
+    <span class="sep"></span>
+    <button id="finished" class="textBtn" aria-pressed="false" title="标记整篇文章已读完"></button>
+    <button id="import" class="mainBtn"><i data-icon="upload"></i>导入文章</button>
+  </nav>
+</header>
+<main>
+  <div id="work">
+    <div id="graph" aria-label="定理依赖图">
+      <div id="world">
+        <svg id="wires" width="1" height="1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="normal" viewBox="0 0 9 9" markerWidth="9" markerHeight="9" refX="8.3" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path fill="#a6afc4" d="M0 0L9 4.5L0 9Z"/></marker>
+            <marker id="active" viewBox="0 0 9 9" markerWidth="9" markerHeight="9" refX="8.3" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path fill="#6865df" d="M0 0L9 4.5L0 9Z"/></marker>
+          </defs>
+          <g id="paths"></g>
+        </svg>
+        <div id="vertices"></div>
+      </div>
+    </div>
+    <div id="list" hidden></div>
+    <div class="tools">
+      <div id="searchBox">
+        <label class="floatPanel search" for="search"><i data-icon="search"></i><input autocomplete="off" id="search" aria-label="搜索节点或内容" placeholder="搜索节点或内容"><kbd>/</kbd><button class="ico" id="clearSearch" aria-label="清空搜索" hidden><i data-icon="x"></i></button></label>
+        <div class="popup" id="results" hidden></div>
+      </div>
+      <div class="view">
+        <div class="floatPanel segment">
+          <button data-mode="graph" aria-pressed="true" title="依赖图"><i data-icon="network"></i><span>依赖图</span></button>
+          <button data-mode="list" aria-pressed="false" title="节点列表"><i data-icon="list"></i><span>列表</span></button>
+        </div>
+        <button class="floatPanel ico" id="focus" aria-pressed="false" aria-label="仅看所选节点和相邻节点" title="仅看所选节点和相邻节点"><i data-icon="focus"></i></button>
+      </div>
+    </div>
+    <div id="focusNote" hidden><button class="floatPanel" id="resetFocus"><i data-icon="focus"></i>仅看关联<i data-icon="x"></i></button></div>
+    <div class="bottom">
+      <div id="legend" aria-label="切换节点类型"></div>
+      <div class="floatPanel zoom">
+        <button id="minus" aria-label="缩小" title="缩小"><i data-icon="minus"></i></button>
+        <button id="percent" aria-label="还原到 100%" title="还原到 100%">100%</button>
+        <button id="plus" aria-label="放大" title="放大"><i data-icon="plus"></i></button>
+        <span class="sep"></span>
+        <button id="fit" aria-label="适应画布" title="适应画布，并重置节点位置"><i data-icon="fit"></i></button>
+      </div>
+    </div>
+    <div id="phonePeek" hidden></div>
+  </div>
+  <aside id="detail" aria-label="节点详情">
+    <div class="detailNav">
+      <div class="history">
+        <button class="ico" id="back" aria-label="返回上一节点" title="返回上一节点 (Alt + 左方向键)"><i data-icon="left"></i></button>
+        <button class="ico" id="forward" aria-label="前往下一节点" title="前往下一节点 (Alt + 右方向键)"><i data-icon="right"></i></button>
+      </div>
+      <span id="navLabel">节点详情</span>
+      <div class="navActions">
+        <button class="ico" id="edit" aria-label="校对节点与依赖关系" title="校对节点与依赖关系"><i data-icon="pen"></i></button>
+        <button class="ico" id="close" aria-label="收起详情" title="收起详情"><i data-icon="x"></i></button>
+      </div>
+    </div>
+    <article id="reader"></article>
+  </aside>
+</main>
+<div id="peek" hidden></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+<input type="file" id="file" accept=".txt,.tex,.latex,.md,.markdown,.pdf,.json" hidden>
+<div id="dropAll" hidden>松开文件，导入数学文章</div>
+<noscript>请启用 JavaScript 以解析文章和查看依赖图。</noscript>
+</body>
+</html>
