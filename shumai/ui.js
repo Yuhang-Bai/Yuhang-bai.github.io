@@ -3,6 +3,7 @@ const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={
+  cloud:'<path d="M7.2 18.5h10a4.7 4.7 0 0 0 .55-9.37 6.1 6.1 0 0 0-11.78-.8A5.16 5.16 0 0 0 7.2 18.5Z"/>',
   expand:'<path d="M8.5 4H4v4.5M15.5 4H20v4.5M4 15.5V20h4.5M15.5 20H20v-4.5"/>',
   reduce:'<path d="M4 8.5h4.5V4m7 0v4.5H20M4 15.5h4.5V20m7 0v-4.5H20"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>',

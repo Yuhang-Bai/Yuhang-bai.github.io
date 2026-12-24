@@ -4,7 +4,7 @@ const hiddenKinds=new Set(), catalog=new Map();
 const active=()=>byId.get(current);
 const isRead=id=>article.read.includes(id);
 let database=null, dbWarned=false;
-const progressKey=id=>'shumai-progress-v1:'+id;
+const progressKey=id=>Cloud.account?Cloud.databaseName+':'+id:'shumai-progress-v1:'+id;
 function restoreProgress(paper){
   try{
     const recent=JSON.parse(localStorage.getItem(progressKey(paper.id)));
@@ -18,7 +18,7 @@ function restoreProgress(paper){
 function dbWarning(){
   if(!dbWarned){dbWarned=true;notify('浏览器无法保存进度，请从文章菜单导出备份。')}
 }
-function remember(){
+function remember(bodyChanged=false){
   article.selected=current;
   article.time=Date.now();
   article.total=nodes.length;
@@ -28,10 +28,13 @@ function remember(){
     const {done,read,selected,time}=article;
     localStorage.setItem(progressKey(article.id),JSON.stringify({done,read,selected,time}));
   }catch{}
+  return storePaper(Cloud.record(article,bodyChanged));
+}
+function storePaper(snapshot){
   if(database){
     try{
       const transaction=database.transaction('papers','readwrite');
-      transaction.objectStore('papers').put(article);
+      transaction.objectStore('papers').put(snapshot);
       const saved=new Promise(resolve=>{
         transaction.oncomplete=()=>resolve(true);
         transaction.onabort=()=>{dbWarning();resolve(false)};
@@ -45,7 +48,7 @@ function remember(){
 async function recover(){
   try{
     const saved=await new Promise((resolve,reject)=>{
-      const request=indexedDB.open('shumai-reader-v1',1);
+      const request=indexedDB.open(Cloud.databaseName,1);
       request.onupgradeneeded=()=>request.result.createObjectStore('papers',{keyPath:'id'});
       request.onerror=reject;request.onblocked=reject;
       request.onsuccess=()=>{
@@ -54,18 +57,24 @@ async function recover(){
         q.onsuccess=()=>resolve(q.result);q.onerror=reject;
       };
     });
-    for(const s of saved)catalog.set(s.id,restoreProgress(s));
+    for(const s of saved){
+      if(!Cloud.restore(s))continue;
+      const before=s.time;
+      catalog.set(s.id,restoreProgress(s));
+      if(Cloud.account&&s.time>before)storePaper(Cloud.record(s));
+    }
   }catch{dbWarning()}
   if(!catalog.has('demo'))catalog.set('demo',restoreProgress({id:'demo',text:EXAMPLE,title:'紧致性与连续函数的极值',read:[],done:false,total:8,edits:{},time:0}));
   const newest=[...catalog.values()].sort((a,b)=>b.time-a.time)[0];
-  try{loadArticle(newest)}catch{loadArticle(catalog.get('demo'));notify('上次打开的文章读取失败，已切换到示例。')}
+  try{loadArticle(newest,null,true,false)}catch{loadArticle(catalog.get('demo'),null,true,false);notify('上次打开的文章读取失败，已切换到示例。')}
+  Cloud.start();
 }
 function reindex(){
   nodes=Paper.link(parsed.nodes,article.edits);
   byId=new Map(nodes.map(n=>[n.id,n]));
   Glossary.rebuild(nodes,article.glossary||[],article.text);
 }
-function loadArticle(record,data,openReader=true){
+function loadArticle(record,data,openReader=true,persist=true){
   const parsedData=data||Paper.parse(record.text,record.title);
   if(!parsedData.nodes.length)throw Error('没有找到节点。请检查标题、编号或 LaTeX 环境。');
   closeLookup(false);parsed=parsedData;article=record;
@@ -76,7 +85,7 @@ function loadArticle(record,data,openReader=true){
   trail=[{id:current,y:0}];index=0;focusOnly=false;hiddenKinds.clear();relationTab='deps';
   mode='graph';automatic=true;nearPage={deps:0,used:0};setExpanded(false);closePopups();clearSearch();$('#detail').hidden=!openReader;
   updateHead();setView();renderReader();
-  return remember();
+  return persist?remember(!!data):Promise.resolve(true);
 }
 function updateHead(){
   document.title=article.title+' · 数脉';
@@ -163,6 +172,12 @@ function renderReader(proofOpen){
   $('#forward').title=index<trail.length-1?'前往 '+keyTitle(byId.get(trail[index+1].id)):'没有下一节点';
   const reader=$('#reader');
   const missing=n.missing.filter(t=>!/^(?:eq|fig|sec|tab|app|alg|chapter)[:_-]/i.test(t));
+  const tag=$('#originTag');
+  tag.hidden=n.kind==='def';
+  tag.textContent=Paper.originLabel(n);
+  tag.dataset.origin=n.origin;
+  tag.title=(n.originEvidence||'缺少明确的出处线索')+' · 点击校对出处';
+  tag.onclick=()=>{editNode();$('#editOrigin')?.focus()};
   const title=n.name||Paper.titleOf(n);
   $('#navLabel').hidden=!n.name;
   $('#navLabel').innerHTML=badge(n,'tinted');
@@ -208,7 +223,7 @@ function renderRelations(){
   box.scrollTop=0;box.innerHTML=edges.map(e=>{
     const n=byId.get(e.id);
     const reason=e.type==='term'?'术语匹配':e.type==='manual'?'手动添加':e.where==='proof'?'证明引用':'正文引用';
-    return `<button class="connection" data-go="${n.id}" title="${reason}">${badge(n)}<span class="connName">${inText(keyTitle(n))}</span><small>${reason}</small>${ico('right')}</button>`;
+    return `<button class="connection" data-go="${n.id}" title="${reason}">${badge(n)}<span class="connName">${inText(n.name||'')}</span><small>${reason}</small>${ico('right')}</button>`;
   }).join('')||`<p class="muted">${relationTab==='deps'?'没有识别到前置节点。':'没有识别到其他节点引用此项。'}</p>`;
   typeset(box);
 }
@@ -239,7 +254,7 @@ function showPeek(target){
 }
 document.addEventListener('pointerover',e=>{
   const t=e.target.closest('#reader [data-go],#connections [data-go],.vertex');
-  if(t?.classList.contains('vertex')&&(drag||e.pointerType!=='mouse'||(view.z>=.87&&!t.querySelector('.longNode'))))return;
+  if(t?.classList.contains('vertex')&&(drag||e.pointerType!=='mouse'||byId.get(t.dataset.go)?.kind!=='def'||(view.z>=.87&&!t.querySelector('.longNode'))))return;
   if(t&&!t.contains(e.relatedTarget))showPeek(t);
 });
 document.addEventListener('pointerout',e=>{

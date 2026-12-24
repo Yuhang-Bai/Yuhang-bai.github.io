@@ -81,6 +81,25 @@ $('#nearPages').onclick=e=>{
     if(n)visit(n.id);
   }else{nearPage[b.dataset.side]+=Number(b.dataset.delta);drawGraph()}
 };
+function originMark(n){
+  if(!n.origin||n.origin==='unknown')return '';
+  return `<span class="originMark ${n.origin}" title="${esc(n.originEvidence)}">${Paper.originLabel(n)}</span>`;
+}
+function vertexHTML(n){
+  const label=Paper.titleOf(n),width=layout.coords.get(n.id).w;
+  const mark=`<span class="kindMark">${ico(n.kind)}</span>`;
+  const check=`<span class="vread">${ico('checked')}</span>`;
+  // Use actual definition names. Never substitute an excerpt from the statement.
+  const term=n.kind==='def'&&n.name&&wordLength(n.name)<=(width-60)/9?n.name:'';
+  const wrap=term&&wordLength(term)>(width-(innerWidth<=960?28:79))/16;
+  const contents=term?
+    `<span class="vhead">${esc(label)}${check}</span><strong>${inText(term)}</strong>`:
+    `<strong>${esc(label)}</strong>${originMark(n)}${check}`;
+  const variant=term?(wrap?'longNode':''):'resultNode'+(wordLength(label)>(width-126)/16?' longNumber':'');
+  const a11y=[label,term?simpleMath(term):'',n.kind==='def'?'':Paper.originLabel(n)].filter(Boolean).join(' · ');
+  const c=layout.coords.get(n.id);
+  return `<button data-go="${n.id}" class="vertex ${n.kind}" style="transform:translate3d(${c.x}px,${c.y}px,0) translate(-50%,-50%)" aria-label="${esc(a11y)}"><span class="nodeCard ${variant}">${mark}${contents}</span></button>`;
+}
 function drawGraph(animate=true){
   finishMove();closeLookup(false);updatePager();
   if(mode==='graph'&&desk.classList.contains('expanded')){refreshMap=true;return}
@@ -105,11 +124,7 @@ function drawGraph(animate=true){
   layout=arrange(visible,focusOnly);minZoom=Math.min(.08,scaleFor(layout));
   const vertices=$('#vertices');
   vertices.style.setProperty('--nodeW',layout.W+'px');vertices.style.setProperty('--nodeH',layout.H+'px');
-  vertices.innerHTML=visible.map(n=>{
-    const c=layout.coords.get(n.id);
-    const wrap=wordLength(keyTitle(n))>(c.w-(innerWidth<=960?28:79))/16;
-    return `<button data-go="${n.id}" class="vertex ${n.kind}" style="transform:translate3d(${c.x}px,${c.y}px,0) translate(-50%,-50%)" aria-label="${esc(Paper.titleOf(n)+' '+simpleMath(keyTitle(n)))}"><span class="nodeCard ${wrap?'longNode':''}"><span class="kindMark">${ico(n.kind)}</span><span class="vhead">${esc(Paper.titleOf(n))}<span class="vread">${ico('checked')}</span></span><strong>${inText(keyTitle(n))}</strong></span></button>`;
-  }).join('');
+  vertices.innerHTML=visible.map(vertexHTML).join('');
   if(visible.length<130)typeset(vertices);
   $('#paths').innerHTML=layout.edges.map(e=>`<path data-from="${e.from}" data-to="${e.to}" class="wire ${e.kind}" d="${AtlasGraph.connect(e,layout.coords)}"/>`).join('');
   const paths=$('#paths').children;
@@ -138,7 +153,7 @@ function highlight(){
 function renderList(){
   const elem=$('#list');
   elem.innerHTML=`<div class="listSummary"><b>节点列表</b><span>${visible.length} 个节点 · 已读 ${visible.filter(n=>isRead(n.id)).length}</span></div>`+visible.map(n=>`<button class="listNode" data-go="${n.id}" aria-current="${n.id===current}">
-    <div>${badge(n)}<b>${esc(simpleMath(keyTitle(n)))}</b>${isRead(n.id)?ico('checked'):''}</div>
+    <div>${badge(n)}${n.name?'<b>'+esc(simpleMath(n.name))+'</b>':''}${originMark(n)}${isRead(n.id)?ico('checked'):''}</div>
     <p>${esc(simpleMath(n.statement))}</p><small>${n.deps.length} 个依赖项 · 被引用 ${n.used.length} 次</small></button>`).join('');
 }
 function paintCamera(){
@@ -299,7 +314,7 @@ function searchList(){
   const score=n=>[Paper.titleOf(n),n.name,n.num,n.labels.join(' '),n.aliases.join(' '),n.statement,n.proof].findIndex(v=>v.toLowerCase().includes(q));
   const matches=nodes.map(n=>[n,score(n)]).filter(([,s])=>s>=0).sort((a,b)=>a[1]-b[1]);
   results.innerHTML=`<div class="popupCaption">${q?'匹配结果':'全部节点'}<span>${matches.length}</span></div>`+matches.map(([n])=>
-    `<button class="searchResult" data-go="${n.id}">${badge(n)}<span>${esc(simpleMath(keyTitle(n)))}</span>${isRead(n.id)?ico('checked'):''}</button>`).join('')+(matches.length?'':'<p class="muted">没有找到匹配的节点</p>');
+    `<button class="searchResult" data-go="${n.id}">${badge(n)}<span>${esc(simpleMath(n.name))}</span>${originMark(n)}${isRead(n.id)?ico('checked'):''}</button>`).join('')+(matches.length?'':'<p class="muted">没有找到匹配的节点</p>');
   results.scrollTop=0;
 }
 $('#clearSearch').onclick=()=>{clearSearch();search.focus()};

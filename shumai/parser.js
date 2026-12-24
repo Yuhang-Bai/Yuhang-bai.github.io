@@ -17,6 +17,7 @@ const Paper = (() => {
   const kindOf = s => aliases.get(s.toLowerCase().replace(/[.*]$/,''));
   const escapes = s => s.replace(/[.*+?^${ }()|[\]\\]/g,'\\$&');
   const titleOf = node => kinds[node.kind][0] + (node.num ? ' '+node.num : '');
+  const originLabel = node=>node.origin==='cited'?'引用':node.origin==='original'?'本文':'待定';
   const NAME = [...aliases.keys()].filter(s=>s.length>2 || /[\u4E00-\u9FFF]/.test(s)).sort((a,b)=>b.length-a.length).join('|');
   const NUM = '(?:[A-Z][.\\-])?\\d+(?:[.\\-]\\d+)*(?:[a-z](?![a-z]))?|[A-Z](?![a-z])|[一二三四五六七八九十百]+';
   const numbered = new RegExp('(?:^|(?<=[^a-zA-Z]))('+NAME+')\\.?[\\s~\\u00a0]*(?:第\\s*)?('+NUM+')(?![a-zA-Z0-9])','giu');
@@ -188,6 +189,39 @@ const Paper = (() => {
     for(const m of raw.matchAll(/(?:称为|叫做|称作|also called|also known as|又称|简称|亦称|called|termed|we call)\s*(?:an?\s+)?(?:\\(?:emph|textbf|textit|underline)\{|[“「"]|\*\*)([^{}”"」*\n]{2,55})(?:\}|[”」"]|\*\*)/gi))names.push(m[1]);
     return Array.from(new Set(names.map(v=>v.trim()).filter(v=>v&&v!==name)));
   }
+  // Attribution belongs to the result's heading or introduction. Neither a proof
+  // nor a citation used somewhere in the argument establishes authorship.
+  const sourceRef=/\\(?:[a-z]*cite[a-z]*)\*?(?:\s*\[[^\]]*\]){0,2}\s*\{[^{}]+\}|\[\s*(?:\d+[a-z]?|[A-Za-z]{1,12}\d{2,4}[a-z]?)(?:\s*[-–,;，、:\s][^\]\n]{0,80})?\]/i;
+  function resultOrigin(name,raw,before){
+    const unknown={origin:'unknown',originEvidence:''};
+    const cited=originEvidence=>({origin:'cited',originEvidence});
+    const original=originEvidence=>({origin:'original',originEvidence});
+    const title=trimSpace(name||'').replace(/~/g,' ');
+    const lead=raw.slice(0,320).replace(/^(?:\s|\\label\s*\{[^{}]*\}|\\noindent\b)+/g,'');
+    const prefix=lead.match(/^[（(]([^()（）\n]{1,160})[）)]/)?.[1]||'';
+    const heading=mathParts(title+' '+prefix).map(p=>p.math?' ':p.value).join('');
+    if(/^\[\d+\s*,\s*\d+\]$/.test(title)&&/^(?:is\b|contains\b|为|是)/i.test(lead))return unknown;
+    if(/\b(?:variant|adaptation|extension|strengthening|generali[sz]ation|improvement|consequence)\s+of\b|推广|改进|变形/i.test(heading))return unknown;
+    if(sourceRef.test(heading)||lead.search(sourceRef)===0||
+       /\b(?:due to|originally proved by|taken from|quoted from|cited from|from the work of)\b|引自|摘自|转引|文献\s*\d|已有结果|已知结论/i.test(heading)||
+       /\p{L}{2}[^\d]{0,24}\b(?:1[89]|20)\d{2}\b/u.test(heading))
+      return cited('标题或陈述开头注明了文献出处');
+    if(/\b(?:(?:our|the)\s+)?main\s+(?:result|theorem)|\bour (?:first|second|new|principal) (?:result|theorem)\b|本文(?:的)?(?:新|主要|核心)?(?:结果|结论|定理)|主定理/i.test(heading))
+      return original('标题注明这是本文的结果');
+    const previous=before.trimEnd().split('\n').pop();
+    if(/^\s*(?:\*{0,2}proof\b|证明[。．.:：])|[∎□◻]$/i.test(previous))return unknown;
+    const intro=trimSpace(before.replace(/\\label\s*\{[^{}]*\}/g,'').replace(/~/g,' '))
+      .replace(/[。.!?:：]+$/,'').split(/[。!?！？]|[.]\s+|\\end\s*\{[^{}]+\}/).pop().trim();
+    if(/\b(?:following|next) (?:\w+ ){0,3}(?:result|theorem|proposition|lemma|corollary) (?:is |was )?(?:due to|from|proved by|taken from|established by|shown by)\b|(?:如下|下面|以下|下列).{0,15}(?:引自|来自|由.{1,30}(?:提出|证明|得到))/i.test(intro)||
+       /\bwe (?:recall|quote|restate|cite) the following\b|(?:回顾|重述|引用)(?:以下|下面|如下|下列)/i.test(intro))
+      return cited('引入句说明这是已有结果');
+    const usesPrior=/\b(?:using|via|based on|by applying|consequence of|follows? from|variant of|extending|extends|improves)\b|(?:利用|根据|借助|基于|由此|作为|推广|改进)/i.test(intro);
+    if(/\b(?:our (?:\w+ ){0,3}(?:result|theorem|lemma|contribution)|(?:we|this paper) (?:now |first |also |shall |will )?(?:establish|prove|obtain|present|derive)s? the following)\b|(?:本文|我们)(?:的|将|主要|首先|下面|现在)*(?:新结果|主要结果|主要定理|主定理|证明如下|证明下列|证明以下|得到如下|得到以下)/i.test(intro)&&(!sourceRef.test(intro)||usesPrior))
+      return original('引入句将该结果列为本文的结论');
+    if(!usesPrior&&sourceRef.test(intro)&&/(?:\bfollowing\b|\bwe (?:recall|quote|restate|cite)\b|(?:下面|以下|如下|下列|引用|回顾))/i.test(intro))
+      return cited('引入句注明了已有结果的来源');
+    return unknown;
+  }
   function textHeader(line){
     const original=line.trim().replace(/^>\s*/,''), s=original.replace(/^#{1,6}\s*/,'').replace(/\*\*|__/g,'').trim();
     const m=s.match(plainHeading);
@@ -200,9 +234,9 @@ const Paper = (() => {
     const sep=/^[ \t]*[.:：。．、\-–—]\s*/;
     rest=rest.replace(sep,'').trim();
     let name='';
-    const tag=rest.match(/^[（(【\[]((?:[^（(）)】\]\n]|[（(][^（(）)\n]{1,70}[）)]){1,110})[）)】\]]\s*/);
+    const tag=rest.match(/^[（(【\[]((?:[^（(）)【\[\]】\n]|[（(][^（(）)\n]{1,70}[）)]|\[[^\]\n]{1,90}\]){1,110})[）)】\]]\s*/);
     const lead=kind==='def'&&rest.match(/^([A-Z][A-Za-z-]+(?: [a-zA-Z-]+){0,4})\.\s+(?=[A-Z])/);
-    if(tag){ name=tag[1];rest=rest.slice(tag[0].length).replace(sep,''); }
+    if(tag){ name=tag[0][0]==='['&&sourceRef.test(tag[0])?tag[0].trim():tag[1];rest=rest.slice(tag[0].length).replace(sep,''); }
     else if(lead&&!/^(?:If|Let|We|The|An|For|Every|Consider|Suppose|Assume)\b/.test(lead[1])){
       name=lead[1];rest=rest.slice(lead[0].length);
     }
@@ -243,7 +277,7 @@ const Paper = (() => {
       numbers.set(name,explicit&&/^\d+$/.test(explicit)?+explicit:n);
       return explicit||prefix+n;
     };
-    const add=(kind,num,name,raw,line,end,labels=[])=>{
+    const add=(kind,num,name,raw,line,end,labels=[],start=positions[line])=>{
       let proof='';
       const proofTag=/(?:^|\n|(?<=[.。])\s*)[ \t]*(?:\*\*)?(?:证明|Proof)(?:\*\*)?[.。:：．]\s*(?:\*\*)?/i.exec(raw);
       if(proofTag){proof=raw.slice(proofTag.index+proofTag[0].length); raw=raw.slice(0,proofTag.index)}
@@ -254,6 +288,7 @@ const Paper = (() => {
       if(!statement&&!name&&!labels.length)return;
       const fallback=trimSpace(statement).replace(/\\[a-z]+\{([^{}]*)\}/ig,'$1').split(/[。！？；\n]/)[0];
       const node={id:'n'+nodes.length,kind,num,name:display(name||''),statement,proof:display(proof),labels,section:heading,line:line+1,end:end+1,page:pages[line],hint:fallback.slice(0,42)+(fallback.length>42?'…':'')};
+      if(kind!=='def')Object.assign(node,resultOrigin(name,raw,body.slice(Math.max(0,start-300),start)));
       if(kind==='def'){
         const other=extraNames(raw,node.name).concat(inferred);
         node.names=[...new Set([...other,...[node.name,...other].flatMap(nameForms)])].filter(t=>t&&key(t)!==key(node.name));
@@ -281,7 +316,7 @@ const Paper = (() => {
             if(before)labels.push(before[1]);
             const after=body.slice(events.lastIndex,events.lastIndex+200).match(/^\s*\\label\s*\{([^}]+)\}/);
             if(after)labels.push(after[1]);
-            add(open.kind,open.num,open.name,raw,open.line,line,labels);
+            add(open.kind,open.num,open.name,raw,open.line,line,labels,open.start);
             // Keep the local lemma as a link; its own proof belongs to its own node.
             replacement='\n'+(labels.length?'\\ref{'+labels[0]+'}':titleOf(open))+'\n';
           }
@@ -391,7 +426,9 @@ const Paper = (() => {
   function link(source,edits={}){
     const nodes=source.map(n=>{
       const patch=edits[n.id]||{};
-      return {...n,name:typeof patch.name==='string'?patch.name:n.name, aliases:Array.isArray(patch.aliases)?patch.aliases.filter(a=>typeof a==='string'&&a.trim()):[],deps:[],used:[],missing:[]};
+      const override=n.kind!=='def'&&['original','cited','unknown'].includes(patch.origin)
+        ?{origin:patch.origin,originEvidence:'已手动标注'}:{};
+      return {...n,...override,name:typeof patch.name==='string'?patch.name:n.name, aliases:Array.isArray(patch.aliases)?patch.aliases.filter(a=>typeof a==='string'&&a.trim()):[],deps:[],used:[],missing:[]};
     });
     const byId=new Map(nodes.map(n=>[n.id,n])), byLabel=new Map(), byNum=new Map(), byName=new Map(),symbols=new Map();
     function record(map,k,v){
@@ -514,6 +551,6 @@ const Paper = (() => {
     }
     return nodes;
   }
-  return {parse,link,kinds,titleOf,display,mathParts,plural,definitionTerms,nameForms,key,phrasePattern,typography};
+  return {parse,link,kinds,titleOf,originLabel,display,mathParts,plural,definitionTerms,nameForms,key,phrasePattern,typography};
 })();
 if(typeof module!=='undefined') module.exports=Paper;

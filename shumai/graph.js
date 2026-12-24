@@ -54,8 +54,8 @@ const AtlasGraph=(()=>{
       span=Math.ceil(nodes.length/depth);
       for(let i=0;i<depth;i++)put(nodes.slice(i*span,(i+1)*span),i);
     }
-    const W=vertical?clamp((width-46)/2,136,207):clamp((width-3*58-60)/4,182,230);
-    const H=vertical?66:height<248?64:height<305?70:76;
+    const W=vertical?clamp((width-46)/2,136,207):clamp((width-3*58-60)/4,182,208);
+    const H=vertical?66:height<248?64:68;
     const along=vertical?clamp((height-H-14)/Math.max(1,depth-1),H+27,121):
       clamp((Math.min(width*.86,width-78,1280)-W)/Math.max(1,depth-1),W+50,center?424:374);
     const across=vertical?W+19:clamp((height-H-16)/Math.max(1,Math.max(span,3)-1),H+16,112);

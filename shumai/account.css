@@ -1,0 +1,24 @@
+#cloudBtn{gap:6px;min-height:34px;padding-inline:9px;font-size:.86rem;color:var(--purple)}
+#cloudBtn.attention{color:var(--amber)}
+#originTag{font-size:.82rem;flex:none;color:var(--soft);padding:3px 7px;border:1px solid var(--edge);border-radius:6px}
+#originTag[data-origin=cited]{color:var(--amber)}
+#originTag[data-origin=original]{color:var(--purple)}
+#originTag:hover{background:var(--hover)}
+#editOrigin{width:auto;min-width:165px;cursor:pointer}
+dialog.accountPanel{width:min(480px,92vw)}
+.cloudBody p{color:var(--text);font-size:.96rem;line-height:1.75;margin-top:14px}
+.cloudBody .hint,.identity p{color:var(--soft);font-size:.875rem;margin-top:4px}
+.identity{display:flex;gap:15px;align-items:center;margin-bottom:18px}
+.identity>span{width:44px;height:44px;display:grid;place-items:center;background:var(--tint);color:var(--purple);border-radius:13px;flex:none}
+.identity .icon{width:24px;height:24px}
+.identity strong{display:block;overflow-wrap:anywhere}
+#syncState{color:var(--purple);font-size:.9rem;background:var(--well);padding:9px 13px;border-radius:9px}
+.accountPanel a.mainBtn{display:inline-flex;align-items:center;color:#fff;text-decoration:none}
+.cloudActions{display:flex;gap:9px;margin:21px 0 15px;flex-wrap:wrap}
+.accountPanel .dlgBottom{gap:18px}
+.accountPanel #allBackup{margin-right:auto}
+.copyList{overflow-y:auto;max-height:42vh;margin-top:14px}
+.copyList label{display:flex;gap:10px;margin:0;padding:9px 4px;border-top:1px solid var(--edge);font-weight:500;overflow-wrap:anywhere;cursor:pointer}
+.copyList input{accent-color:var(--accent);width:16px;height:16px;flex:none}
+@media(max-width:1200px){#cloudBtn span{display:none}}
+@media(max-width:960px){#cloudBtn{padding-inline:6px}.detailNav{gap:6px}#originTag{font-size:.77rem;padding:3px 5px}}

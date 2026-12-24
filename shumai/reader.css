@@ -201,6 +201,8 @@ dialog::backdrop{background:#02071175;backdrop-filter:blur(4px)}
   .connection .badge{min-width:62px}
   #searchBox{width:210px}
   .nodeCard{padding:0 14px}
+  .nodeCard.resultNode{padding-inline:10px;gap:6px}
+  .resultNode .kindMark{width:28px;height:28px}
 }
 @media(max-width:960px){
   #detail{--margin:3.2vw;--gap:20px}

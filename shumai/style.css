@@ -117,6 +117,15 @@ main{flex:1;display:flex;flex-direction:column;position:relative;min-height:0}
 .vread .icon{width:15px;height:15px}
 .vertex.read .vread{display:flex}
 .vertex strong{font-size:1.01rem;line-height:1.4;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nodeCard.resultNode{display:flex;align-items:center;gap:8px;padding-inline:13px}
+.resultNode .kindMark{flex:none}
+.resultNode.longNumber .kindMark{display:none}
+.resultNode strong{font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+.originMark{flex:none;font-size:.77rem;line-height:1.5;white-space:nowrap;padding:2px 6px;border-radius:5px;background:var(--well);color:var(--soft)}
+.originMark.original{background:var(--tint);color:var(--purple)}
+.resultNode .originMark{margin-left:auto}
+.resultNode .originMark+.vread{margin-left:0}
+.vertex[aria-current=true] .originMark{background:#ffffff24;color:white}
 .vertex[aria-current=true]{z-index:2}
 .vertex[aria-current=true] .nodeCard{background:var(--sel);color:#fff;border-color:var(--sel);
   box-shadow:0 0 0 3px color-mix(in srgb,var(--lit) 18%,transparent),0 5px 12px #1a31681c}
