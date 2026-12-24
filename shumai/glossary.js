@@ -66,6 +66,12 @@ const Glossary=(()=>{
     ['团数|clique number','图中所含完全子图的最大顶点数，通常记作 $\\omega(G)$。'],
     ['色数|chromatic number','给图的顶点着色并使相邻顶点颜色不同所需的最少颜色数，记作 $\\chi(G)$。'],
     ['匹配|matching','图中任意两条边都没有公共端点的边集。'],
+    // Two uses of "robustly matchable" are distinguished in the reader.
+    // Gould & Kelly, Def. 4.2 (10.1002/rsa.21102), Lang & Sanhueza-Matamala, Def. 1.6 (10.1112/jlms.12561).
+    ['robustly matchable|robustlymatchable|robust matchability|稳健可匹配|鲁棒可匹配','删点型定义的一个例子是，在二分图两侧分别指定灵活集。无论从两侧各删去哪一些同样多的指定顶点，只要没有超过限定数量，剩余图都存在完美匹配。不同文章允许删除的集合与数量会有区别。\n\n分数匹配型定义则允许顶点的权重变化。例如，给定 $\\gamma>0$，对任意 $b:V\\to[1-\\gamma,1]$，要求能给每条边赋权 $w(e)\\in[0,1]$，使每个顶点 $v$ 都满足 $\\sum_{e\\ni v}w(e)=b(v)$。'],
+    ['RMBG|稳健可匹配二分图|鲁棒可匹配二分图','robustly matchable bipartite graph 的缩写。一类二分图，在指定的一侧或两侧按规则删除顶点后，无论具体删去哪些允许的顶点，剩下的图都能找到完美匹配。具体分区和大小以文中的参数为准。'],
+    ['灵活集|flexible set|flexible vertex set','在稳健匹配问题中，作者指定的一组可供选择、保留或删除的顶点。图需要对规则允许的每种选择都能完成匹配。'],
+    ['分数匹配|fractional matching','给每条边指派非负权重，使每个顶点所关联的边的权重之和至多为 1。若每个顶点处的和都为 1，称为完美分数匹配。'],
     ['完美匹配|perfect matching','使每个顶点都恰好属于一条匹配边的匹配。'],
     ['最大匹配|maximum matching','边数在该图的所有匹配中达到最大的匹配。极大匹配未必是最大匹配。'],
     ['顶点覆盖|点覆盖|vertex cover','一个顶点子集，每条边都至少有一个端点属于该子集。'],
@@ -79,6 +85,7 @@ const Glossary=(()=>{
   ];
   // Informal reading aids are distinct from the author's own statement.
   const explanations={
+    'robustly matchable':'可以理解为“在规定的扰动下仍能完成匹配”。例如在一类二分图中，允许先从指定范围删去一些顶点。无论怎么合法地删，都能给剩下的顶点找到完美匹配。每次可以重新配对。另一些论文讨论的是顶点权重变化下的分数匹配，须以本文的条件为准。',
     '紧致集':'想象用许多开集把这个集合盖住。无论给出怎样的开覆盖，总能从中挑出有限个，仍然盖住整个集合。这就是“存在有限子覆盖”。在实数轴上，闭区间 $[0,1]$ 是紧致集，开区间 $(0,1)$ 则不是。',
     '开覆盖':'把一族开集想成一张张可以重叠的薄纸。只要集合里的每个点都被至少一张纸盖住，这族开集就构成一个开覆盖。纸可以伸到集合外面。',
     '有限子覆盖':'从原来给定的覆盖里只挑有限多个集合，它们仍能把目标集合全部盖住。这些挑出的集合就构成有限子覆盖。',
@@ -97,16 +104,48 @@ const Glossary=(()=>{
     '独立集':'在图论里，选出一些顶点，使其中任意两个都没有边直接相连，这些顶点就组成了一个独立集。',
     '匹配':'在图中挑选一些边，每个顶点最多被用到一次。比如每个人只能与一位搭档配对，选出的配对就是一个匹配。'
   };
-  const norm=s=>s.trim().replace(/\s+/g,' ').toLowerCase();
-  const plural=typeof module==='undefined'?Paper.plural:require('./parser.js').plural;
+  const paper=typeof module==='undefined'?Paper:require('./parser.js');
+  const norm=paper.key;
   const index=new Map(),lookup=new Map();
-  let pattern;
-  function rebuild(nodes,custom=[]){
+  let pattern,contexts=[],source='';
+  const strip=s=>s.trim().replace(/^[\s“”‘’"'「『《(（\[{*]+|[\s,.!?;:，。？！；：、“”‘’"'」』》)）\]}*]+$/g,'');
+  const queryKey=s=>norm(strip(s)).replace(/^(?:an?|the)\s+/,'').replace(/^(?:[α-ω]|[a-z])\s*[-‐‑–]\s*(?=[a-z])/,'');
+  // Preserve locations and short passages, including prose outside theorem environments.
+  function readContexts(text){
+    const lines=text.split('\n'),out=[];
+    let parts=[],line=0,page=0,place=0,length=0;
+    const flush=()=>{
+      if(!parts.length)return;
+      const raw=parts.join('\n');
+      const body=paper.display(raw
+        .replace(/\\(?:begin|end)\s*\{[^{}]+\}(?:\[[^\]]*\])?/g,' ')
+        .replace(/\\(?:section|subsection|chapter|paragraph)\*?\{([^{}]*)\}/g,'$1 ')
+        .replace(/\\(?:[cC]ref|ref|eqref|autoref)\{([^{}]+)\}/g,'[$1]')
+        .replace(/\\(?:dfn|defn|term|define)\{([^{}]+)\}/g,'$1')
+        .replace(/(?:\*\*|\*)([a-zA-Z][\w -]{1,80})\*{1,2}/g,'$1'));
+      if(body.length>2)out.push({body,line,page:place,at:norm(body),names:paper.definitionTerms(raw)});
+      parts=[];length=0;
+    };
+    const start=Math.max(0,lines.findIndex(l=>/\\begin\s*\{document\}/.test(l)));
+    for(let i=start;i<lines.length;i++){
+      if(lines[i].startsWith('\f')){flush();page++}
+      const s=lines[i].trim();
+      if(/^\\end\s*\{document\}/.test(s))break;
+      if(!s||/^(?:%|\\(?:documentclass|newtheorem|usepackage|newcommand|renewcommand|Declare|label|bibliography)\b)/.test(s)){flush();continue}
+      if(length>1450||/^(?:\\(?:begin|end|section|subsection|chapter|paragraph)\b|#|(?:theorem|definition|lemma|corollary|remark|claim|proof|proposition)\b|(?:定义|定理|引理|推论|证明)\s*[0-9.:：。（])/i.test(s))flush();
+      if(!parts.length){line=i+1;place=page}
+      parts.push(s);length+=s.length;
+    }
+    flush();return out;
+  }
+  function rebuild(nodes,custom=[],text=''){
     index.clear();lookup.clear();
-    function add(id,origin,names,body){
-      const clean=names.map(x=>x.trim()).filter(x=>x&&x.length<=120&&!x.includes('$'));
+    if(source!==text){contexts=readContexts(text);source=text}
+    function add(id,origin,names,body,location={}){
+      const clean=[...new Set(names.flatMap(n=>[n,...paper.nameForms(n)]).map(t=>paper.typography(t).trim())
+        .filter(x=>x&&x.length<=120&&!x.includes('$')&&!x.includes('\\')))];
       if(!clean.length)return;
-      index.set(id,{id,origin,title:clean[0],names:clean,body});
+      index.set(id,{id,origin,title:clean[0],names:clean,body,...location});
       for(const name of clean){
         const k=norm(name);
         const prev=lookup.get(k);
@@ -117,14 +156,22 @@ const Glossary=(()=>{
     }
     entries.forEach(([title,body],i)=>add('g'+i,'basic',title.split('|'),body));
     custom.forEach((t,i)=>add('u'+i,'mine',[t.term],t.body));
-    nodes.filter(n=>n.kind==='def').forEach(n=>add(n.id,'paper',[n.name,...(n.names||[]),...n.aliases],n.statement));
-    // Expand after resolving all exact names. Explicit names take precedence over inferred plurals.
+    const formal=nodes.filter(n=>n.kind==='def');
+    const ranges=formal.map(n=>[n.line,n.end]);
+    contexts.forEach((p,i)=>{
+      if(!p.names.length||ranges.some(([a,b])=>p.line>=a&&p.line<=b))return;
+      // A piece of prose is searchable without inserting spurious numbered graph nodes.
+      const names=p.names.filter(name=>name.length>=2&&name.length<81);
+      if(names.length)add('s'+i,'inline',names,p.body,{line:p.line,page:p.page});
+    });
+    formal.forEach(n=>add(n.id,'paper',[n.name,...(n.names||[]),...n.aliases],n.statement,{line:n.line,page:n.page}));
+    // Apply plurals only after all explicit forms have been indexed.
     for(const [name,ids] of [...lookup]){
-      const form=plural(name);
+      const form=paper.plural(name);
       if(form&&!lookup.has(form))lookup.set(form,ids);
     }
     const names=[...lookup.keys()].sort((a,b)=>b.length-a.length);
-    pattern=new RegExp(names.map(k=>(/^[a-z0-9]/i.test(k)?'(?<![A-Za-z0-9])':'')+k.replace(/[.*+?^\x24{}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+')+(/[a-z0-9]$/i.test(k)?'(?![A-Za-z0-9])':'')).join('|'),'giu');
+    pattern=new RegExp(names.map(paper.phrasePattern).join('|'),'giu');
   }
   function scan(text,own){
     const parts=[];
@@ -151,12 +198,62 @@ const Glossary=(()=>{
     }
     const base=item.origin==='basic'?item:general;
     if(!base)return null;
-    const body=explanations[base.title];
+    if(base.title==='robustly matchable'&&item.origin!=='basic'){
+      let body='“稳健可匹配”指允许条件发生一定变化后，所要求的匹配仍然存在。这里的变化范围和匹配类型请看下面的本文表述。';
+      if(/(?:vertex weight|edge weight|fractional matching|顶点权|分数匹配)/i.test(item.body))
+        body='这里涉及带权的匹配问题。常见要求是，顶点权重在规定范围内变化时，仍能调整边的权重，满足每个顶点处的权重要求。';
+      else if(/perfect matching|完美匹配/i.test(item.body)&&/delet|remov|flexible|subset|删|子集|去掉/i.test(item.body))
+        body='这里考察的是允许的删点或选点操作之后，剩下的图是否总有完美匹配。每种选择都可以重新配对。允许动哪些点、动多少个，取决于下方的具体条件。';
+      return {origin:'basic',body,showArticle:true};
+    }
+    const body=Object.hasOwn(explanations,base.title)?explanations[base.title]:null;
     if(!body&&item.origin==='basic')return null;
     return {origin:'basic',body:body||base.body};
   }
-  function byName(text){return lookup.get(norm(text))||[]}
+  function byName(text){
+    const key=norm(strip(text));
+    const exact=lookup.get(key)||lookup.get(queryKey(text));
+    if(exact)return exact;
+    const stripped=key.replace(/\s+(?:with respect to|relative to|w\.r\.t\.).*$/,'');
+    if(stripped!==key&&lookup.has(stripped))return lookup.get(stripped);
+    const loose=key.replace(/^[$\\α-ω]*[a-zA-Zα-ω]+[$]?\s*[-‐‑–]\s*/,'');
+    if(loose!==key&&lookup.has(loose))return lookup.get(loose);
+    for(const shorter of paper.nameForms(strip(text))){
+      const hits=lookup.get(norm(shorter));
+      if(hits)return hits;
+    }
+    return [];
+  }
+  function search(text){
+    const k=queryKey(text),ids=byName(text);
+    const result=[],seen=new Set();
+    for(const id of ids){result.push(index.get(id));seen.add(id)}
+    for(const item of list()){
+      if(seen.has(item.id))continue;
+      if(!k||item.names.some(n=>norm(n).includes(k))){result.push(item);seen.add(item.id)}
+    }
+    return result;
+  }
+  function passages(text){
+    const k=queryKey(text);
+    if(k.length<2||k.length>120)return [];
+    const re=new RegExp(paper.phrasePattern(k),'iu');
+    const selected=[];
+    for(const p of contexts){
+      if(!p.at.includes(k))continue;
+      const m=re.exec(p.body);
+      if(!m)continue;
+      const start=m.index;
+      const nearby=p.body.slice(Math.max(0,start-130),start+150);
+      const cue=/\b(?:we say|defined|we call|called|means|denotes|said to be|if and only if)\b|称为|定义为|是指|叫做/i.test(nearby);
+      const def=/^(?:definition|defn?\.|定义)/i.test(p.body);
+      const score=Number(cue)*3+Number(def)*2+Number(p.names.length>0);
+      const body=p.body.length<=680?p.body:(start>210?'…':'')+p.body.slice(Math.max(0,start-210),start+390)+(p.body.length>start+390?'…':'');
+      selected.push({line:p.line,page:p.page,body,score});
+    }
+    return selected.sort((a,b)=>b.score-a.score||a.line-b.line).slice(0,5);
+  }
   function list(){return [...index.values()].reverse()}
-  return {rebuild,scan,byName,list,explain,get:id=>index.get(id)};
+  return {rebuild,scan,byName,list,explain,search,passages,get:id=>index.get(id)};
 })();
 if(typeof module!=='undefined')module.exports=Glossary;

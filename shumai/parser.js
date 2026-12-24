@@ -24,7 +24,28 @@ const Paper = (() => {
   const refCmd = /(?:\\(?:[cC]ref|[aA]utoref|eqref|pageref|nameref|vref|ref)\*?\s*\{([^{}]+)\})/g;
   const mathRe = /\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|(?<!\\)\$((?:\\.|[^$\n\\]){1,10000}?)\$/g;
   const trimSpace = x=>x.replace(/\s+/g,' ').trim();
-  const key = x=>trimSpace(x).toLowerCase();
+  const typography=s=>s.replace(/[ﬀﬁﬂﬃﬄﬅﬆ]/g,c=>c.normalize('NFKC')).replace(/[\u200b\u2060\ufeff]/g,'')
+    .replace(/([A-Za-z])\u00ad[ \t]*\n[ \t]*(?=[a-z])/g,'$1').replace(/\u00ad/g,'')
+    .replace(/([A-Za-z]ly)[-‐‑]\s*\n\s*(?=[a-z])/g,'$1 ')
+    .replace(/([A-Za-z])[-‐][ \t]*\n[ \t]*(?=[a-z])/g,'$1');
+  const key=x=>trimSpace(typography(x).replace(/([a-z0-9])[\u2010-\u2015\u2212-](?=[a-z])/gi,'$1 ')).toLowerCase();
+  function phrasePattern(k){
+    const pieces=k.split(' ');
+    const joiner='[\\s\\u2010-\\u2015\\u2212-]+';
+    const term=pieces.map(escapes).join(joiner);
+    return (/^[a-z0-9]/i.test(k)?'(?<![A-Za-z0-9])':'')+term+(/[a-z0-9]$/i.test(k)?'(?![A-Za-z0-9])':'');
+  }
+  function nameForms(name){
+    const term=trimSpace(name).replace(/^(?:(?:\$[^$]+\$|\\\(.+?\\\)|[α-ω])\s*[-‐‑–]\s*)/,'');
+    const names=[term];
+    const wider=term.match(/^([A-Za-z][A-Za-z ‐‑–-]{2,65}?)\s+(?:(?:balanced|bipartite|uniform|directed|simple)\s+)?(?:graph|hypergraph|digraph|set|pair|function|space|map|family|system)s?$/i);
+    if(wider&&/[ ‐‑–-]/.test(wider[1])&&!/^(?:simple|complete|balanced|directed|finite|undirected)\b/i.test(wider[1]))names.push(wider[1]);
+    if(/(?:graphs|sets|pairs|functions|spaces|maps|systems|matchings|cycles|paths|trees|vertices)$/i.test(term))
+      names.push(/vertices$/i.test(term)?term.replace(/vertices$/i,'vertex'):term.slice(0,-1));
+    const abbr=term.match(/\(([A-Z0-9][A-Z0-9-]{1,10})\)$/);
+    if(abbr)names.push(abbr[1],term.slice(0,abbr.index).trim());
+    return [...new Set(names.filter(s=>s&&s!==name))];
+  }
   function plural(term){
     if(!/^[a-z][a-z \-]+[a-z]$/.test(term)||/(?:ness|ity|ous|ingness|ics|[a-rt-z]s|um)$/.test(term))return '';
     if(/vertex$/.test(term))return term.replace(/vertex$/,'vertices');
@@ -35,7 +56,7 @@ const Paper = (() => {
   }
   const commandName = s=>s.replace(/\\(?:textbf|textit|emph|textsf|textsc|mathrm|operatorname|text|mbox|underline|bf|texttt)\s*\{([^{}]*)\}/g,'$1');
   function display(raw){
-    let s = raw.replace(/\\(?:label|index|hypertarget)\s*\{[^{}]*\}/g,'')
+    let s = typography(raw).replace(/\\(?:label|index|hypertarget)\s*\{[^{}]*\}/g,'')
       .replace(/\\(?:begin|end)\s*\{(?:enumerate|itemize|description|center|flushleft|quote|small|list)\}(?:\[[^\]]*\])?/g,'\n')
       .replace(/\\item(?:\s*\[([^\]]*)\])?/g,(_,tag)=>'\n• '+(tag??'')+' ')
       .replace(/\\begin\{(equation|align|gather|multline|displaymath|eqnarray)(\*?)\}([\s\S]*?)\\end\{\1\2\}/g,
@@ -71,6 +92,44 @@ const Paper = (() => {
       }
     }
     return {title:paperTitle&&trimSpace(display(paperTitle.replace(/\\\\/g,' ').replace(/\\thanks\{[^{}]*\}/g,''))),macros};
+  }
+  // A paper may introduce a predicate in the middle of an ordinary paragraph.
+  // Keep the name distinct from parameters such as "with respect to X".
+  function definitionTerms(raw,formal=false,hasTitle=false){
+    const s=trimSpace(typography(display(raw)).replace(/\\(?:defn|dfn|term|define|emph|textit|textbf|textsc)\{([^{}]+)\}/g,'$1')
+      .replace(/[*_]{1,2}([^_*]{1,85})[*_]{1,2}/g,'$1').replace(/[\u2018\u2019“”"‘’«»]/g,''));
+    const terms=[];
+    function take(t){
+      t=trimSpace(t||'').replace(/^(?:an?|the)\s+/i,'').replace(/[,:;.\s]+$/,'');
+      if(t.length<2||t.length>80||!/[a-z\u3400-\u9fff]/i.test(t))return;
+      if(/^(?:a|an|also|and|any|as|assumed|called|clear|defined|either|enough|every|exactly|false|given|if|in|it|known|not|only|possible|required|said|shown|some|such|sufficient|that|the|there|this|to|true|unique|used|we|well known|when|which|with)\b/i.test(t))return;
+      if(/\b(?:and|as|are|by|for|from|has|have|in|is|of|on|or|than|the|to|where|whose|with|such)\s*$/i.test(t))return;
+      if(!terms.some(u=>key(u)===key(t)))terms.push(t);
+    }
+    // Mask formulas so that a quantifier or an index inside one cannot become a name.
+    const en=s.replace(mathRe,' § ').replace(/\s+/g,' ');
+    const pred=/(?:\b(?:is|are|be)\s+(?:(?:said\s+to\s+be|called|termed|defined\s+to\s+be|known\s+as)\s+)?|\b(?:we\s+)?call\s+(?:(?:an?|the)\s+)?(?:(?:[a-z-]+ ){0,3}(?:§|[A-Z]\b|it|this))\s+)(?:an?\s+)?(?:(?:§|[α-ω]|\([a-zA-Zα-ω0-9, ]{1,20}\))\s*[-‐‑–]\s*)?([a-zA-Z][a-zA-Z0-9‐‑–-]*(?:\s+[a-zA-Z][a-zA-Z0-9‐‑–-]*){0,6}?)(?=\s*[,;:]?\s+(?:if\b|whenever\b|when\b|provided\b|precisely\s+if\b|with\s+respect\s+to\b|w\.r\.t\.|relative\s+to\b|with\s+flexible\b|such\s+that\b)|[.,;:]|$)/gi;
+    for(const m of en.matchAll(pred)){
+      const before=en.slice(Math.max(0,m.index-135),m.index).split(/[.;!?]/).pop();
+      const after=en.slice(m.index+m[0].length,m.index+m[0].length+130);
+      const cue=/\b(?:called|termed|said to be|known as|call|defined to be)\b/i.test(m[0])||/\b(?:we\s+)?say(?:\s+that)?\s/i.test(before);
+      const condition=/^\s*[,;:]?\s*(?:(?:with respect to|relative to|w\.r\.t\.)[^.!?;]{0,105}?\s+)?(?:if|whenever|when|provided|precisely if)\b/i.test(after);
+      if(!cue&&!condition&&!(formal&&/^\s+(?:with respect to|relative to|w\.r\.t\.)/i.test(after)))continue;
+      if(!formal&&!cue&&(!condition||/\b(?:thus|then|hence|so|suppose|assume|show|prove|if|since|whenever|implies|that)\b/i.test(before)))continue;
+      take(m[1]);
+    }
+    for(const m of s.matchAll(/(?:称(?:之)?为|叫做|称作|称[^，。；]{1,55}?为|(?:我们)?称[^，。；]{1,40}?是(?:一个)?|(?:我们)?把[^，。；]{1,40}?称为)\s*(?:一个|一种)?[「『]?([\u3400-\u9fffA-Za-z0-9‐‑-]{2,30}?)(?=[，。；、：」』(（\s]|当且仅当|如果|$)/g))take(m[1]);
+    for(const m of s.matchAll(/(?:^|[，。；]\s*)([\u3400-\u9fffA-Za-z‐‑-]{2,18}?)(?:是指|指的是|定义为|是满足|是具有)/g))take(m[1]);
+    if(!terms.length&&((formal&&!hasTitle)||/\b(?:we define|we call|we say|is called|is said to be|are called|is termed)\b|称为|称作|叫做/i.test(s))){
+      for(const m of raw.matchAll(/\\(?:emph|textbf|textit|defn|dfn|term|underline)\s*\{([^{}]{2,72})\}|(?<!\*)\*{1,2}([A-Za-z][A-Za-z0-9 \-]{1,70})\*{1,2}/g)){
+        const value=trimSpace(m[1]||m[2]);
+        if(!/^(?:definition|proof|theorem|lemma|remark|定义|证明|定理|引理)\b/i.test(value)&&!value.includes('$')&&
+           (!hasTitle||/\b(?:called|to be|call|is|define|termed)\s+(?:an?\s+)?$/i.test(raw.slice(Math.max(0,m.index-26),m.index)))){
+          take(value);if(terms.length)break;
+        }
+      }
+    }
+    return terms;
   }
   function definitionName(raw){
     const s=trimSpace(raw.replace(/\\label\s*\{[^{}]*\}/g,''));
@@ -111,7 +170,7 @@ const Paper = (() => {
     else if(lead&&!/^(?:If|Let|We|The|An|For|Every|Consider|Suppose|Assume)\b/.test(lead[1])){
       name=lead[1];rest=rest.slice(lead[0].length);
     }
-    else if(rest && (styled || num || /^[:：]/.test(s.slice(m[0].length).trim())) && rest.length<=52 && !/[。；，,.;:：!?！？=]/.test(rest) && (styled || !/^(?:若|设|如果|对|令|假设|任意|存在|每个|一个|let |if |for |suppose |the |every |a |there )/i.test(rest))){
+    else if(rest && (styled || num || /^[:：]/.test(s.slice(m[0].length).trim())) && rest.length<=52 && !/[。；，,.;:：!?！？=]/.test(rest) && (styled || !/^(?:若|设|如果|对|令|假设|任意|存在|每个|一个|let |if |for |suppose |the |every |a |an |we |there |it is |[a-z] is )/i.test(rest))){
       name=rest;rest='';
     }else if(/^([^.:：。；，,]{2,28})[:：]/.test(rest) && !/^(若|设|如果|对|令|let |if |for )/i.test(rest)){
       name=rest.match(/^([^:：]+)/)[1];rest=rest.slice(name.length+1);
@@ -119,11 +178,12 @@ const Paper = (() => {
     return {kind,num,name,body:rest.trim()};
   }
   function parse(source, suggested=''){
-    const text=source.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\u00ad/g,'');
+    const text=source.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
     const latex=/\\(?:documentclass|begin\s*\{|newtheorem|title\s*\{)/.test(text);
     const lines=text.split('\n'),positions=[], pages=[];
     let page=0;
     const clean=lines.map((s,i)=>{
+      s=typography(s);
       if(s.startsWith('\f')) page++;
       pages[i]=page;
       return latex?s.replace(/(^|[^\\])(?:\\\\)*%.*/,'$1'):s;
@@ -151,13 +211,17 @@ const Paper = (() => {
       let proof='';
       const proofTag=/(?:^|\n|(?<=[.。])\s*)[ \t]*(?:\*\*)?(?:证明|Proof)(?:\*\*)?[.。:：．]\s*(?:\*\*)?/i.exec(raw);
       if(proofTag){proof=raw.slice(proofTag.index+proofTag[0].length); raw=raw.slice(0,proofTag.index)}
-      if(!name && kind==='def') name=definitionName(raw);
+      const inferred=kind==='def'?definitionTerms(raw,true,!!name):[];
+      if(!name && kind==='def')name=inferred[0]||definitionName(raw);
       if(kind==='def'&&!name)name=trimSpace(raw).match(/^([^\s:，。]{1,22})\s*[:：]/)?.[1];
       const statement=display(raw);
       if(!statement&&!name&&!labels.length)return;
       const fallback=trimSpace(statement).replace(/\\[a-z]+\{([^{}]*)\}/ig,'$1').split(/[。！？；\n]/)[0];
       const node={id:'n'+nodes.length,kind,num,name:display(name||''),statement,proof:display(proof),labels,section:heading,line:line+1,end:end+1,page:pages[line],hint:fallback.slice(0,42)+(fallback.length>42?'…':'')};
-      if(kind==='def')node.names=extraNames(raw,node.name);
+      if(kind==='def'){
+        const other=extraNames(raw,node.name).concat(inferred);
+        node.names=[...new Set([...other,...[node.name,...other].flatMap(nameForms)])].filter(t=>t&&key(t)!==key(node.name));
+      }
       for(const label of labels)aliasesByRef.set(label,node);
       nodes.push(node);last=node;
     };
@@ -267,10 +331,23 @@ const Paper = (() => {
         if(p.line-target.end<=3)target.end=p.end;
       }
     }
+    // A pasted definition can stand alone with no numbered environment.
+    if(!nodes.length){
+      let start=0;
+      for(let i=0;i<=clean.length;i++){
+        if(i<clean.length&&clean[i].trim())continue;
+        const block=clean.slice(start,i).join('\n').trim();
+        if(block&&block.length<4500&&/(?:\b(?:we (?:say|call|define)|is (?:called|termed|said to be))\b|称为|称作|称.{1,30}为|是指|定义为)/i.test(block)){
+          const terms=definitionTerms(block);
+          if(terms.length)add('def','',terms[0],block,start,i-1);
+        }
+        start=i+1;
+      }
+    }
     let name=title||text.match(/^\s*#\s+(.+)$/m)?.[1]||suggested.replace(/\.(md|txt|tex|pdf|latex|markdown)$/i,'');
     if(!name){
       const first=lines.find(l=>l.trim())?.trim();
-      if(first&&first.length<100&&!textHeader(first)&&!first.startsWith('\\'))name=first;
+      if(first&&first.length<100&&!textHeader(typography(first))&&!first.startsWith('\\'))name=first;
     }
     return {title:name||'未命名文章',text,nodes,macros};
   }
@@ -306,7 +383,7 @@ const Paper = (() => {
       if(form&&!byName.has(form))byName.set(form,n);
     }
     const sorted=[...byName].filter(([,n])=>n).map(([s])=>s).sort((a,b)=>b.length-a.length);
-    const words=sorted.length?new RegExp(sorted.map(t=>(/^[a-z0-9]/i.test(t)?'(?<![a-zA-Z0-9])':'')+escapes(t).replace(/\\ /g,'\\s+')+(/[a-z0-9]$/i.test(t)?'(?![a-zA-Z0-9])':'')).join('|'),'giu'):null;
+    const words=sorted.length?new RegExp(sorted.map(phrasePattern).join('|'),'giu'):null;
     const mathSymbols=[...symbols].filter(([s,n])=>s&&n).sort(([a],[b])=>b.length-a.length);
     const symbolPat=mathSymbols.length?new RegExp(mathSymbols.map(([t])=>(/^[a-zA-Z]/.test(t)?'(?<![a-zA-Z\\\\])':'')+escapes(t)+(/[a-zA-Z]$/.test(t)?'(?![a-zA-Z])':'')).join('|'),'g'):null;
     const prefixFix=new RegExp('('+NAME+'|theorems|lemmas|definitions|propositions|corollaries)\\.?[\\s~]*$','iu');
@@ -404,6 +481,6 @@ const Paper = (() => {
     }
     return nodes;
   }
-  return {parse,link,kinds,titleOf,display,plural};
+  return {parse,link,kinds,titleOf,display,plural,definitionTerms,nameForms,key,phrasePattern,typography};
 })();
 if(typeof module!=='undefined') module.exports=Paper;

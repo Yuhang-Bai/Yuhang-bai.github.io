@@ -312,3 +312,16 @@ dialog::backdrop{background:#02071175;backdrop-filter:blur(4px)}
   .history{margin-left:-5px}
 }
 @media(prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+.prose .inline,#nodeTitle{user-select:text;-webkit-user-select:text}
+#wordList .contextCaption{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0 8px;color:var(--ink);font-weight:580;font-size:.91rem}
+.contextCaption small,.excerpt small{font-size:.8rem;color:var(--soft);font-weight:400}
+.excerpt{border-top:1px solid var(--edge);padding:10px 0 8px}
+.excerpt .prose{margin-top:5px;font-size:.945rem;line-height:1.76}
+.lookupBody .inline{max-width:100%;overflow-wrap:anywhere}
+.lookupBody h2{overflow-wrap:anywhere}
+#wordList .lookupRow small{flex:none}
+.word[role=button]:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.termSources{display:grid;gap:6px;padding-top:14px;font-size:.82rem;color:var(--soft)}
+.termSources a{font-size:inherit;line-height:1.55;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--controlEdge)}
+.termSources a:hover{text-decoration-color:currentColor}

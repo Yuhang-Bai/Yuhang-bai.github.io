@@ -63,7 +63,7 @@ async function recover(){
 function reindex(){
   nodes=Paper.link(parsed.nodes,article.edits);
   byId=new Map(nodes.map(n=>[n.id,n]));
-  Glossary.rebuild(nodes,article.glossary||[]);
+  Glossary.rebuild(nodes,article.glossary||[],article.text);
 }
 function loadArticle(record,data,openReader=true){
   const parsedData=data||Paper.parse(record.text,record.title);
@@ -254,6 +254,9 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   if($('#dialog').open)return;
   if(!$('#lookup').hidden&&handleLookupKey(e))return;
+  if(e.key==='Escape'&&!$('#selectionTool').hidden){
+    $('#selectionTool').hidden=true;getSelection()?.removeAllRanges();return;
+  }
   if(e.key==='Escape'){
     if(!$('#shelf').hidden||!$('#results').hidden||document.activeElement===$('#search')){
       closePopups();clearSearch();$('#search').blur();

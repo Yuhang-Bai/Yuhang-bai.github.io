@@ -152,18 +152,19 @@ function textRun(value){
 }
 function termButton(ids,body,extra=''){
   const from=ids.length===1?(Glossary.get(ids[0])?.origin||'paper'):'multiple';
-  return `<button type="button" class="inline word ${from} ${extra}" aria-haspopup="dialog" aria-expanded="false" data-lookup="${ids.join(',')}">${body}</button>`;
+  return `<span role="button" tabindex="0" class="inline word ${from} ${extra}" aria-haspopup="dialog" aria-expanded="false" data-lookup="${ids.join(',')}">${body}</span>`;
 }
-function termsHTML(value,owner){
+function termsHTML(value,owner,allowSelf=false){
   const removed=article.edits?.[owner]?.minus;
-  return Glossary.scan(value,owner).map(p=>{
+  return Glossary.scan(value,allowSelf?null:owner).map(p=>{
     const ids=removed?.length?p.ids?.filter(id=>!removed.includes(id)):p.ids;
     return ids?.length?termButton(ids,esc(p.value)):textRun(p.value);
   }).join('');
 }
 function partsHTML(parts,owner=current,inCard=false){
+  const selfHelp=!inCard&&byId.get(owner)?.kind==='def'&&!!Glossary.explain(owner);
   return parts.map(p=>{
-    if(!p.math&&!p.id)return termsHTML(p.value,owner);
+    if(!p.math&&!p.id)return termsHTML(p.value,owner,selfHelp);
     const value=p.math?mathMarkup(p.value,p.block):textRun(p.value);
     if(p.hits?.length>1)return termButton(p.hits.map(h=>h.id),value,p.block?'blockLink':'');
     if(!p.id)return value;

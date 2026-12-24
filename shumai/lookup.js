@@ -1,6 +1,6 @@
 'use strict';
 const lookup=$('#lookup'),selectionTool=$('#selectionTool');
-let lookupAnchor=null,lookupFrames=[],selectedPhrase='',positionFrame=0;
+let lookupAnchor=null,lookupFrames=[],markedText=null,positionFrame=0;
 function closeLookup(restore=true){
   cancelAnimationFrame(positionFrame);
   lookup.hidden=true;lookupFrames=[];selectionTool.hidden=true;
@@ -14,7 +14,7 @@ function closeLookup(restore=true){
 }
 function lookupPosition(){
   if(lookup.hidden||mobile())return;
-  const r=(lookupAnchor?.isConnected?lookupAnchor:$('#dictionary')).getBoundingClientRect();
+  const r=lookupFrames[0]?.selectionRect||(lookupAnchor?.isConnected?lookupAnchor:$('#dictionary')).getBoundingClientRect();
   const width=Math.min(438,innerWidth-36),mid=r.left+r.width/2;
   const x=Math.max(18,Math.min(innerWidth-width-18,mid-width/2));
   lookup.style.setProperty('--cardW',width+'px');
@@ -33,7 +33,9 @@ function schedulePosition(){
 window.addEventListener('resize',schedulePosition);
 new ResizeObserver(schedulePosition).observe(lookup);
 $('#reading').addEventListener('scroll',()=>{
-  if(lookup.hidden||lookupAnchor===$('#dictionary'))return;
+  if(lookup.hidden)return;
+  if(lookupFrames[0]?.selectionRect){closeLookup(false);return}
+  if(lookupAnchor===$('#dictionary'))return;
   const pane=readingScroll().getBoundingClientRect(),pos=lookupAnchor?.getBoundingClientRect();
   if(!pos||pos.bottom<pane.top||pos.top>pane.bottom)closeLookup(false);
   else schedulePosition();
@@ -41,7 +43,7 @@ $('#reading').addEventListener('scroll',()=>{
 function startLookup(anchor,frame){
   const same=lookupAnchor===anchor&&!lookup.hidden;
   closeLookup(false);hidePeek();closePopups();
-  if(same&&frame.ids)return;
+  if(same&&frame.ids&&!frame.selectionRect)return;
   lookupAnchor=anchor;anchor.setAttribute('aria-expanded','true');
   lookup.hidden=false;
   openFrame(frame);
@@ -67,7 +69,9 @@ function handleLookupKey(event){
   if(event.altKey&&event.key==='ArrowRight')return true;
   return lookup.contains(event.target)&&event.target.matches('input,textarea');
 }
+function whereFound(item){return item.page?'第 '+item.page+' 页':'第 '+item.line+' 行'}
 function sourceTitle(item){
+  if(item.origin==='inline')return '本文正文 · '+whereFound(item);
   return item.origin==='paper'?'本文定义':item.origin==='mine'?'我的释义':'通用释义';
 }
 function information(id){
@@ -86,15 +90,20 @@ function noteHTML(body,own){
 function rowFor(item){
   return `<button class="lookupRow" data-lookup="${item.id}"><span>${esc(simpleMath(item.title))}</span><small>${item.origin==='paper'&&byId.has(item.id)?esc(Paper.titleOf(byId.get(item.id))):sourceTitle(item)}</small>${ico('right')}</button>`;
 }
+function passageHTML(found,owner){
+  return found.map(p=>`<section class="excerpt"><small>${whereFound(p)}</small><div class="prose">${noteHTML(p.body,owner)}</div></section>`).join('');
+}
 function renderFrame(dir=1){
   const frame=lookupFrames.at(-1);
   if(!frame)return closeLookup();
+  selectionTool.hidden=true;
   const {ids,edit,search}=frame,one=ids?.length===1?information(ids[0]):null;
   let title=one?sourceTitle(one):edit!==undefined?'个人词条':ids?'选择释义':'查找术语';
   let body='',footer='';
   $('.lookupTarget')?.classList.remove('lookupTarget');
   if(one){
     const {id,n}=one;
+    const fromArticle=n||one.origin==='inline';
     const surface=one.names?.find(s=>/[a-zA-Z]/.test(s));
     if(n){
       $('.vertex[data-go="'+id+'"]')?.classList.add('lookupTarget');
@@ -107,13 +116,22 @@ function renderFrame(dir=1){
     // Explanations are reading views. Only the explicit original-file control shows TeX.
     body=`<h2>${inText(one.title)}</h2>${surface&&surface!==one.title?'<p class="englishTerm">'+esc(surface)+'</p>':''}`;
     if(intro){
-      if(n)body+=`<div class="explainLabel">${personal?'我的释义':'通用解释'}</div>`;
+      if(fromArticle)body+=`<div class="explainLabel">${personal?'我的释义':aid.showArticle?'直观理解':'通用解释'}</div>`;
       body+=`<div class="prose brief">${intro}</div>`;
     }
     if(!intro||n||formatted){
       const content=formatted||'<span class="muted">这条定义只有标题，可以补充自己的解释。</span>';
-      if(intro)body+=`<details class="formal"><summary>${ico('down')}${n?'本文定义':'数学定义'}</summary><div class="prose">${content}</div></details>`;
+      if(intro)body+=`<details class="formal" ${aid.showArticle?'open':''}><summary>${ico('down')}${n?'本文定义':fromArticle?'正文中的说明':'数学定义'}</summary><div class="prose">${content}</div></details>`;
       else body+=`<div class="prose">${content}</div>`;
+    }
+    if(!fromArticle&&one.origin==='basic'){
+      if(one.title==='robustly matchable'){
+        body+=`<div class="termSources"><small>不同用法的例子</small>
+          <a href="https://doi.org/10.1002/rsa.21102" target="_blank" rel="noopener noreferrer">删点与完美匹配 · Gould 和 Kelly，定义 4.2 ↗</a>
+          <a href="https://doi.org/10.1112/jlms.12561" target="_blank" rel="noopener noreferrer">顶点权重 · Lang 和 Sanhueza-Matamala，定义 1.6 ↗</a></div>`;
+      }
+      const found=Glossary.passages(one.title);
+      if(found.length)body+=`<details class="formal"><summary>${ico('down')}本文中的用法</summary>${passageHTML(found,id)}</details>`;
     }
     if(n)footer=`<button class="lookupAction" data-go="${n.id}">${ico('network')}打开节点</button>`;
     if(personal){
@@ -143,16 +161,28 @@ function renderFrame(dir=1){
   if(lookupFrames.length>1||dir===-1)reveal($('.lookupBody'),dir*9,'X');
   if($('#lookupField')){
     const query=$('#lookupField');
+    let timer;
     function match(){
-      const key=query.value.trim().toLowerCase();frame.search=query.value;
-      const exact=Glossary.byName(key);
-      const list=Glossary.list().filter(w=>exact.includes(w.id)||w.names.some(n=>n.toLowerCase().includes(key)));
-      list.sort((a,b)=>Number(exact.includes(b.id))-Number(exact.includes(a.id)));
-      $('#wordList').innerHTML=list.map(rowFor).join('')||'<p class="muted">没有找到对应释义。你可以用下方按钮补充。</p>';
+      if(!query.isConnected)return;
+      const key=query.value.trim();frame.search=key;
+      const list=Glossary.search(key);
+      const hits=key&&Glossary.byName(key);
+      const found=key&&!hits.length?Glossary.passages(key):[];
+      const box=$('#wordList');
+      let html=list.map(rowFor).join('');
+      if(found.length){
+        const label=`<div class="contextCaption">本文相关段落 <small>仅供核对用法</small></div>`;
+        html+=label+passageHTML(found);
+      }
+      box.innerHTML=html||'<p class="muted">这篇文章和内置词典都没找到该术语。试试更短的词组，或补充自己的释义。</p>';
+      box.scrollTop=0;
+      if(found.length)typeset(box);
+      schedulePosition();
     }
-    query.oninput=match;match();
-    query.onkeydown=e=>{if(e.key==='Enter')$('#wordList button')?.click()};
-    if(!mobile()||!query.value)query.focus({preventScroll:true});
+    query.oninput=()=>{frame.search=query.value;clearTimeout(timer);timer=setTimeout(match,105)};
+    match();
+    query.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){clearTimeout(timer);match();$('#wordList .lookupRow')?.click()}};
+    if(!query.value||!frame.selectionRect)query.focus({preventScroll:true});
   }else if($('#saveEntry')){
     $('#saveEntry').onsubmit=e=>{
       e.preventDefault();
@@ -174,7 +204,7 @@ function renderFrame(dir=1){
 }
 function refreshGlossary(){
   const y=readingScroll().scrollTop,proofOpen=$('#proof')?.open;
-  closeLookup(false);Glossary.rebuild(nodes,article.glossary);
+  closeLookup(false);Glossary.rebuild(nodes,article.glossary,article.text);
   renderReader(proofOpen);
   readingScroll().scrollTop=y;remember();
 }
@@ -191,37 +221,81 @@ lookup.addEventListener('click',e=>{
     case 'confirm':article.glossary.splice(Number(id.slice(1)),1);refreshGlossary();notify('已移除个人释义');break;
   }
 });
-$('#dictionary').onclick=()=>startLookup($('#dictionary'),{search:''});
+// Chromium suppresses native drag selection starting inside a focusable button.
+// Temporarily remove the tab stop only during the mouse gesture.
+let mouseWord=null;
+function restoreWord(){
+  if(mouseWord?.isConnected)mouseWord.tabIndex=0;
+  mouseWord=null;
+}
+document.addEventListener('pointerdown',e=>{
+  restoreWord();
+  if(e.pointerType!=='mouse'||e.button!==0)return;
+  mouseWord=e.target.closest('.word[role=button]');
+  mouseWord?.removeAttribute('tabindex');
+},true);
+window.addEventListener('pointerup',restoreWord,true);
+window.addEventListener('pointercancel',restoreWord,true);
+window.addEventListener('blur',restoreWord);
+document.addEventListener('keydown',e=>{
+  const word=e.target.closest('.word[role=button]');
+  if(word&&(e.key==='Enter'||e.key===' ')){
+    e.preventDefault();if(!e.repeat)word.click();
+  }
+});
+function readerSelection(){
+  const sel=getSelection();
+  if(!sel?.rangeCount||sel.isCollapsed||$('#dialog').open)return;
+  const range=sel.getRangeAt(0),container=range.commonAncestorContainer;
+  const el=container.nodeType===1?container:container.parentElement;
+  if(!el?.closest('#reader .prose,#lookup .prose,#nodeTitle'))return;
+  const text=Paper.typography(sel.toString()).replace(/\s+/g,' ').trim();
+  if(!text||text.length>120)return;
+  const rect=range.getBoundingClientRect();
+  if(!rect.width||!rect.height)return;
+  return {text,rect,inCard:lookup.contains(el)};
+}
+function searchSelection(mark){
+  const ids=Glossary.byName(mark.text);
+  const frame=ids.length?{ids}:{search:mark.text};
+  selectionTool.hidden=true;markedText=null;
+  getSelection()?.removeAllRanges();
+  if(mark.inCard&&!lookup.hidden)openFrame(frame);
+  else startLookup($('#dictionary'),{...frame,selectionRect:mark.rect});
+}
+$('#dictionary').onclick=()=>{
+  const mark=readerSelection()||markedText;
+  if(mark)searchSelection(mark);else startLookup($('#dictionary'),{search:''});
+};
 document.addEventListener('click',e=>{
   const word=e.target.closest('[data-lookup]');
   if(!word)return;
+  if(e.detail&&readerSelection())return;
   const ids=word.dataset.lookup.split(',').filter(id=>information(id));
   if(!ids.length)return;
   if(lookup.contains(word))openFrame({ids});
   else startLookup(word,{ids});
 });
 document.addEventListener('pointerdown',e=>{
+  if(selectionTool.contains(e.target))return;
+  markedText=$('#dictionary').contains(e.target)?readerSelection():null;
   if(!lookup.hidden&&!lookup.contains(e.target)&&!lookupAnchor?.contains(e.target))closeLookup(false);
-  if(!selectionTool.contains(e.target))selectionTool.hidden=true;
+  selectionTool.hidden=true;
 },true);
 function checkSelection(){
-  const selection=getSelection();
-  if(!selection?.rangeCount||selection.isCollapsed||!lookup.hidden||$('#dialog').open)return;
-  const range=selection.getRangeAt(0),container=range.commonAncestorContainer;
-  const el=container.nodeType===1?container:container.parentElement;
-  const text=selection.toString().trim();
-  if(!el?.closest('#reader .prose')||!text||text.length>80||/[\r\n]/.test(text))return;
-  const rect=range.getBoundingClientRect();
-  selectedPhrase=text;
+  markedText=readerSelection();
+  if(!markedText){selectionTool.hidden=true;return}
+  const {rect}=markedText;
   selectionTool.hidden=false;
-  selectionTool.style.top=Math.max(65,rect.top-46)+'px';
+  const y=rect.top>=70?rect.top-46:rect.bottom+7;
+  selectionTool.style.top=Math.min(innerHeight-43,Math.max(8,y))+'px';
   selectionTool.style.left=Math.max(10,Math.min(innerWidth-112,rect.x+rect.width/2-47))+'px';
 }
-$('#reader').addEventListener('pointerup',()=>requestAnimationFrame(checkSelection));
-$('#reader').addEventListener('keyup',checkSelection);
-$('#reading').addEventListener('scroll',()=>selectionTool.hidden=true,true);
+document.addEventListener('pointerup',e=>{
+  if(selectionTool.contains(e.target)||$('#dictionary').contains(e.target))return;
+  requestAnimationFrame(checkSelection);
+});
+document.addEventListener('keyup',e=>{if(e.shiftKey&&e.key.startsWith('Arrow'))checkSelection()});
+for(const el of [$('#reading'),lookup])el.addEventListener('scroll',()=>{selectionTool.hidden=true;markedText=null},true);
 selectionTool.onpointerdown=e=>e.preventDefault();
-selectionTool.onclick=()=>{
-  const ids=Glossary.byName(selectedPhrase);getSelection().removeAllRanges();
-  startLookup($('#dictionary'),ids.length?{ids}:{search:selectedPhrase});
-};
+selectionTool.onclick=()=>{const mark=markedText||readerSelection();if(mark)searchSelection(mark)};

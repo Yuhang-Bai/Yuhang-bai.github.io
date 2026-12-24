@@ -63,7 +63,7 @@ const PDFArticle = (() => {
         pages.push(lines);page.cleanup();
       }
       const text=pages.map(lines=>'\f'+lines.filter(l=>l.text&&(!l.key||headers.get(l.key)<Math.max(3,pages.length*0.4)))
-        .map(l=>l.text).join('\n').replace(/([a-zA-Z])-\n([a-z])/g,'$1$2')).join('\n');
+        .map(l=>l.text).join('\n').replace(/([a-zA-Z]ly)[‐‑-]\n(?=[a-z])/g,'$1 ').replace(/([a-zA-Z])[‐-]\n([a-z])/g,'$1$2')).join('\n');
       if(text.trim().length<15)throw Error('这份 PDF 没有足够的可选文字。请导入 LaTeX，或先做文字识别再粘贴。');
       return text;
     }catch(e){
