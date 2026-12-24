@@ -84,7 +84,7 @@
    - 年份单独填在 `year` 中。期刊论文用正式卷期年份，预印本用链接所指版本的年份。
    - 已投稿但尚未发表的论文，用 `note = {Submitted}`。已知稿件年份可填写 `year`。
    - 预印本用 `note = {arXiv preprint arXiv:XXXX.XXXXX}`（或直接用 `@unpublished`）。
-   - 未发表的论文可用 `date = {2025-09-07}` 记录完整日期。优先使用预印本的 arXiv 首次提交日期，其次使用稿件日期。同一年内按日期从新到旧排序，只有年份的稿件排在该年末尾。
+   - 未发表的论文可用 `date = {2025-09-07}` 记录完整日期。优先使用稿件的投稿日期，缺失时使用 arXiv 首次提交日期。同一年内按日期从新到旧排序，只有年份的稿件排在该年末尾。
    - 会议简称可从 `booktitle` 末尾的 `(ESA 2024)` 这类写法提取，也可用 `acronym = {ESA}` 指定。
    - `topic` 可填 `matroids`（拟阵优化）、`random`（随机图论）或 `extremal`（极值图论）。未指定主题的新论文仍会出现在完整列表中。
    - 可用 `slug` 指定论文的页面锚点，如 `slug = {example}` 对应 `#paper-example`。已有论文的默认方向和锚点保存在 `build_site.py` 的 `PAPER_DEFAULTS` 中。

@@ -245,7 +245,9 @@ def paper_info(versions, used):
               if k in variants]
     primary = ranked[0]
     # Only unpublished work uses a precise date. Preserve journal and conference years.
-    raw_date = "" if "journals" in variants or "conferences" in variants else first_value(ranked, "date")
+    raw_date = ""
+    if "journals" not in variants and "conferences" not in variants:
+        raw_date = first_value([variants.get("manuscripts", {}), variants.get("preprints", {})], "date")
     posted = date.fromisoformat(raw_date) if raw_date else None
     year = str(posted.year) if posted else strip_braces(primary.get("year", "")).strip()
     slug, topic = next(
