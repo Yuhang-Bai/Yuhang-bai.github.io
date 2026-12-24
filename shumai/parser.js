@@ -22,7 +22,34 @@ const Paper = (() => {
   const numbered = new RegExp('(?:^|(?<=[^a-zA-Z]))('+NAME+')\\.?[\\s~\\u00a0]*(?:第\\s*)?('+NUM+')(?![a-zA-Z0-9])','giu');
   const plainHeading = new RegExp('^('+NAME+')(?![a-z])\\.?[\\s~]*(?:('+NUM+')(?![a-z0-9]))?','iu');
   const refCmd = /(?:\\(?:[cC]ref|[aA]utoref|eqref|pageref|nameref|vref|ref)\*?\s*\{([^{}]+)\})/g;
-  const mathRe = /\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|(?<!\\)\$((?:\\.|[^$\n\\]){1,10000}?)\$/g;
+  // Only a delimiter at the outer brace depth ends a formula. In particular,
+  // \text{... $T$ ...} can contain math of its own, even in inline math.
+  function mathParts(source){
+    const parts=[],tokens=/\\[\s\S]|\$|[{}]|\n[ \t]*\n/g;
+    let from=0,open=0,close='',depth=0;
+    for(let m;(m=tokens.exec(source));){
+      const token=m[0],i=m.index;
+      if(!close){
+        if(token==='$')close=source[i+1]==='$'?'$$':'$';
+        else if(token==='\\[')close='\\]';
+        else if(token==='\\(')close='\\)';
+        else continue;
+        open=i;depth=0;tokens.lastIndex=i+close.length;
+        continue;
+      }
+      if(close==='$'&&(token[0]==='\n'||i-open>10001)){close='';continue}
+      if(token==='{')depth++;
+      if(token==='}'&&depth)depth--;
+      if(depth||!source.startsWith(close,i))continue;
+      if(open>from)parts.push({value:source.slice(from,open)});
+      from=tokens.lastIndex=i+close.length;
+      parts.push({math:true,block:close==='$$'||close==='\\]',raw:source.slice(open,from),
+        value:source.slice(open+close.length,i)});
+      close='';
+    }
+    if(from<source.length)parts.push({value:source.slice(from)});
+    return parts;
+  }
   const trimSpace = x=>x.replace(/\s+/g,' ').trim();
   const typography=s=>s.replace(/[ﬀﬁﬂﬃﬄﬅﬆ]/g,c=>c.normalize('NFKC')).replace(/[\u200b\u2060\ufeff]/g,'')
     .replace(/([A-Za-z])\u00ad[ \t]*\n[ \t]*(?=[a-z])/g,'$1').replace(/\u00ad/g,'')
@@ -54,20 +81,29 @@ const Paper = (() => {
     if(/(?:ch|sh|ss|x)$/.test(term))return term+'es';
     return term+'s';
   }
-  const commandName = s=>s.replace(/\\(?:textbf|textit|emph|textsf|textsc|mathrm|operatorname|text|mbox|underline|bf|texttt)\s*\{([^{}]*)\}/g,'$1');
+  const commandName = s=>s.replace(/\\(?:textbf|textit|emph|textsf|textsc|mathrm|operatorname|text|textrm|textnormal|mbox|underline|bf|texttt)\s*\{([^{}]*)\}/g,'$1');
   function display(raw){
-    let s = typography(raw).replace(/\\(?:label|index|hypertarget)\s*\{[^{}]*\}/g,'')
+    const prepared=raw.replace(/\\(?:label|index|hypertarget)\s*\{[^{}]*\}/g,'')
+      .replace(/\\begin\s*\{(equation|align|gather|multline|displaymath|eqnarray)(\*?)\}([\s\S]*?)\\end\s*\{\1\2\}/g,
+        (_,env,star,inside)=>'\\['+(/^(align|eqnarray)/.test(env)?'\\begin{aligned}'+inside+'\\end{aligned}':env==='gather'?'\\begin{gathered}'+inside+'\\end{gathered}':inside)+'\\]')
+      .replace(/\\(?:qedhere|qed|endproof|notag|nonumber)\b/g,' ');
+    // Protect complete formulas while removing prose formatting, including
+    // formatting around a formula such as \emph{a copy of $T$}.
+    const formulas=[];
+    let mark='\uE000';
+    while(prepared.includes(mark))mark+='\uE001';
+    const prose=mathParts(prepared).map(p=>p.math?mark+(formulas.push(p.raw)-1)+mark:p.value).join('');
+    let s=typography(prose)
       .replace(/\\(?:begin|end)\s*\{(?:enumerate|itemize|description|center|flushleft|quote|small|list)\}(?:\[[^\]]*\])?/g,'\n')
       .replace(/\\item(?:\s*\[([^\]]*)\])?/g,(_,tag)=>'\n• '+(tag??'')+' ')
-      .replace(/\\begin\{(equation|align|gather|multline|displaymath|eqnarray)(\*?)\}([\s\S]*?)\\end\{\1\2\}/g,
-        (_,env,star,inside)=>'\\['+(/^(align|eqnarray)/.test(env)?'\\begin{aligned}'+inside+'\\end{aligned}':env==='gather'?'\\begin{gathered}'+inside+'\\end{gathered}':inside)+'\\]')
-      .replace(/\\(?:qedhere|qed|endproof|medskip|smallskip|bigskip|noindent|par\b|hfill|vskip|newline|notag|nonumber)\b/g,' ')
+      .replace(/\\(?:medskip|smallskip|bigskip|noindent|par|hfill|vskip|newline)\b/g,' ')
       .replace(/[∎□◻]\s*$/u,'').replace(/\\(?:cite|citep|citet)\*?(?:\[[^\]]*\])?\{([^}]*)\}/g,'[$1]')
       .replace(/\{\\(?:it|em|bf|sc)\s+([^{}]+)\}/g,'$1').replace(/(?<!\\)\*\*([^*\n]+?)\*\*/g,'$1')
       .replace(/\\%/g,'%').replace(/([A-Za-z\u4E00-\u9FFF])~/g,'$1 ')
       .replace(/^\s*>\s?/gm,'');
-    for (let i=0;i<3;i++) s=commandName(s);
-    return s.trim().replace(/[ \t]*\n[ \t]*/g,'\n').replace(/\n{3,}/g,'\n\n');
+    for (let i=0;i<3;i++)s=commandName(s);
+    s=s.trim().replace(/[ \t]*\n[ \t]*/g,'\n').replace(/\n{3,}/g,'\n\n');
+    return formulas.length?s.replace(new RegExp(mark+'(\\d+)'+mark,'g'),(_,i)=>formulas[i]):s;
   }
   function argAt(s,pos){
     while(/\s/.test(s[pos]||''))pos++;
@@ -107,7 +143,7 @@ const Paper = (() => {
       if(!terms.some(u=>key(u)===key(t)))terms.push(t);
     }
     // Mask formulas so that a quantifier or an index inside one cannot become a name.
-    const en=s.replace(mathRe,' § ').replace(/\s+/g,' ');
+    const en=mathParts(s).map(p=>p.math?' § ':p.value).join('').replace(/\s+/g,' ');
     const pred=/(?:\b(?:is|are|be)\s+(?:(?:said\s+to\s+be|called|termed|defined\s+to\s+be|known\s+as)\s+)?|\b(?:we\s+)?call\s+(?:(?:an?|the)\s+)?(?:(?:[a-z-]+ ){0,3}(?:§|[A-Z]\b|it|this))\s+)(?:an?\s+)?(?:(?:§|[α-ω]|\([a-zA-Zα-ω0-9, ]{1,20}\))\s*[-‐‑–]\s*)?([a-zA-Z][a-zA-Z0-9‐‑–-]*(?:\s+[a-zA-Z][a-zA-Z0-9‐‑–-]*){0,6}?)(?=\s*[,;:]?\s+(?:if\b|whenever\b|when\b|provided\b|precisely\s+if\b|with\s+respect\s+to\b|w\.r\.t\.|relative\s+to\b|with\s+flexible\b|such\s+that\b)|[.,;:]|$)/gi;
     for(const m of en.matchAll(pred)){
       const before=en.slice(Math.max(0,m.index-135),m.index).split(/[.;!?]/).pop();
@@ -445,11 +481,10 @@ const Paper = (() => {
           }
           nums(s.slice(pos));
         }
-        let pos=0;
-        for(const m of raw.matchAll(mathRe)){
-          prose(raw.slice(pos,m.index));
+        for(const part of mathParts(raw)){
+          if(!part.math){prose(part.value);continue}
           let linked=null;
-          const tex=(m[1]??m[2]??m[3]??m[4]).trim().replace(refCmd,(_,label)=>{
+          const tex=part.value.trim().replace(refCmd,(_,label)=>{
             const target=byLabel.get(label);
             if(target){add(target,'ref',where,titleOf(target));linked=target}
             return target?.num||'?';
@@ -462,10 +497,8 @@ const Paper = (() => {
               if(!hits.some(h=>h.id===n.id))hits.push({id:n.id,symbol:hit[0]});
             }
           }
-          push(tex,linked||byName.get(key(m[0]))||(hits.length===1?byId.get(hits[0].id):null),linked?'ref':'term',{math:true,block:m[1]!==undefined||m[2]!==undefined,hits});
-          pos=m.index+m[0].length;
+          push(tex,linked||byName.get(key(part.raw))||(hits.length===1?byId.get(hits[0].id):null),linked?'ref':'term',{math:true,block:part.block,hits});
         }
-        prose(raw.slice(pos));
         return result;
       }
       node.bodyParts=tokens(node.statement,'statement');
@@ -481,6 +514,6 @@ const Paper = (() => {
     }
     return nodes;
   }
-  return {parse,link,kinds,titleOf,display,plural,definitionTerms,nameForms,key,phrasePattern,typography};
+  return {parse,link,kinds,titleOf,display,mathParts,plural,definitionTerms,nameForms,key,phrasePattern,typography};
 })();
 if(typeof module!=='undefined') module.exports=Paper;

@@ -95,7 +95,7 @@ function cleanProse(value){
     .replace(/\\([%&#_])/g,'$1').replace(/\\[ ,;:!]/g,' ').replace(/\\\\/g,'\n').replace(/\\[()[\]]/g,'');
 }
 function inText(s){
-  return s.split(/(\$[^$\n]+\$|\\\(.+?\\\))/g).map((v,i)=>i%2?mathMarkup(v.startsWith('$')?v.slice(1,-1):v.slice(2,-2)):esc(cleanProse(v))).join('');
+  return Paper.mathParts(s).map(p=>p.math?mathMarkup(p.value,p.block):esc(cleanProse(p.value))).join('');
 }
 function mathMarkup(tex,display=false){
   const simple=simpleMath(tex);
@@ -127,14 +127,21 @@ function typeset(root){
     const tex=el.dataset.tex;delete el.dataset.tex;
     if(tex.length>10500||badTex(tex)){unreadable(el);continue}
     try{
-      const key=(el.classList.contains('block')?'B':'I')+tex;
+      const block=el.classList.contains('block');
+      const key=(block?'B':'I')+tex;
       const known=formulaCache.get(key);
       if(known){el.replaceChildren(known.cloneNode(true));continue}
       let prelude='';
       for(const [name,command] of Object.entries(macroTable))if(tex.includes('\\'+name))prelude+=command;
-      const mjx=MathJax.tex2svg(prelude+tex,{display:el.classList.contains('block')});
+      const mjx=MathJax.tex2svg(prelude+tex,{display:block});
       if(mjx.querySelector('[data-mml-node="merror"],[data-mjx-error],a,script,foreignObject,image')||/\\[A-Za-z]+/.test(mjx.textContent)){unreadable(el);continue}
       mjx.removeAttribute('tabindex');
+      // Allow a small fit to the reading column. Longer equations stay
+      // legible and scroll within the formula, including in definition cards.
+      if(block){
+        const width=mjx.querySelector('svg')?.getAttribute('width');
+        if(/^\d+(?:\.\d+)?ex$/.test(width))mjx.style.minWidth=(parseFloat(width)*.84)+'ex';
+      }
       if(tex.length<480){
         if(formulaCache.size>=230)formulaCache.delete(formulaCache.keys().next().value);
         formulaCache.set(key,mjx.cloneNode(true));
@@ -163,8 +170,12 @@ function termsHTML(value,owner,allowSelf=false){
 }
 function partsHTML(parts,owner=current,inCard=false){
   const selfHelp=!inCard&&byId.get(owner)?.kind==='def'&&!!Glossary.explain(owner);
-  return parts.map(p=>{
-    if(!p.math&&!p.id)return termsHTML(p.value,owner,selfHelp);
+  return parts.map((p,i)=>{
+    if(!p.math&&!p.id){
+      // A display equation already starts a new line for the next sentence.
+      const prose=parts[i-1]?.block?p.value.trimStart():p.value;
+      return termsHTML(prose,owner,selfHelp);
+    }
     const value=p.math?mathMarkup(p.value,p.block):textRun(p.value);
     if(p.hits?.length>1)return termButton(p.hits.map(h=>h.id),value,p.block?'blockLink':'');
     if(!p.id)return value;

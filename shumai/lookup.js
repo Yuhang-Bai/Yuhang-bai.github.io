@@ -80,12 +80,7 @@ function information(id){
   return Glossary.get(id);
 }
 function noteHTML(body,own){
-  return Paper.display(body).replace(/\\\[([\s\S]+?)\\\]/g,(_,s)=>'$$'+s+'$$').split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+\$|\\\(.+?\\\))/g).map((piece,i)=>{
-    if(i%2===0)return termsHTML(piece,own);
-    const block=piece.startsWith('$$');
-    const start=piece.startsWith('$')&&!block?1:2;
-    return mathMarkup(piece.slice(start,-start),block);
-  }).join('');
+  return partsHTML(Paper.mathParts(Paper.display(body)),own,true);
 }
 function rowFor(item){
   return `<button class="lookupRow" data-lookup="${item.id}"><span>${esc(simpleMath(item.title))}</span><small>${item.origin==='paper'&&byId.has(item.id)?esc(Paper.titleOf(byId.get(item.id))):sourceTitle(item)}</small>${ico('right')}</button>`;
