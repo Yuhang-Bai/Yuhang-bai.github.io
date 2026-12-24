@@ -1,4 +1,5 @@
 from collections import Counter, defaultdict
+from datetime import date
 from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -243,7 +244,10 @@ def paper_info(versions, used):
     ranked = [variants[k] for k in ("journals", "conferences", "preprints", "manuscripts")
               if k in variants]
     primary = ranked[0]
-    year = strip_braces(primary.get("year", "")).strip()
+    # Only unpublished work uses a precise date. Preserve journal and conference years.
+    raw_date = "" if "journals" in variants or "conferences" in variants else first_value(ranked, "date")
+    posted = date.fromisoformat(raw_date) if raw_date else None
+    year = str(posted.year) if posted else strip_braces(primary.get("year", "")).strip()
     slug, topic = next(
         (PAPER_DEFAULTS[e["ID"]] for e in versions if e["ID"] in PAPER_DEFAULTS),
         (versions[0]["ID"], ""),
@@ -258,6 +262,7 @@ def paper_info(versions, used):
         "title": normalize_spaces(strip_braces(primary["title"])),
         "url": first_value(ranked + ordered, "url"),
         "year": year if re.fullmatch(r"[1-9][0-9]{3}", year) else "",
+        "date": posted,
         "index": primary["_index"],
     }
 
@@ -333,13 +338,17 @@ def paper_html(paper):
     primary = "journals" if "journals" in versions else "conferences"
     if primary in versions:
         venue = venue_html(versions[primary], primary)
-        citation += f', <span class="venue">{venue}</span>.{version_links(versions)}'
+        citation += f', <span class="venue">{venue}</span>'
     else:
         submitted = versions.get("manuscripts", {}).get("note", "").lower() == "submitted"
-        status = " · ".join(filter(None, (paper["year"], "Submitted" if submitted else "")))
+        when = paper["year"]
+        day = paper["date"]
+        if day:
+            when = f'<time datetime="{day}">{day.day} {day:%b %Y}</time>'
+        status = " · ".join(filter(None, (when, "Submitted" if submitted else "")))
         if status:
-            citation += f' <span class="status">({escape(status)})</span>'
-        citation += "."
+            citation += f' <span class="status">({status})</span>'
+    citation += "." + version_links(versions)
     people = escape("|".join(paper["names"]))
     return (
         f'    <li class="paper" id="paper-{paper["slug"]}" '
@@ -394,7 +403,7 @@ def render(entries):
     sections = []
     first_number = len(grouped)
     for group_id, label, papers in groups:
-        papers.sort(key=lambda paper: (paper["year"], paper["index"]), reverse=True)
+        papers.sort(key=lambda paper: (paper["year"], paper["date"] or date.min, paper["index"]), reverse=True)
         rows = "\n".join(paper_html(paper) for paper in papers)
         sections.append(
             f'<section class="pub-group" id="{group_id}">\n'
