@@ -3,6 +3,11 @@ const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
+  moon:'<path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z"/>',
+  dictionary:'<path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5a2.5 2.5 0 0 0 0 5H20M5 4.5v16m13-2v4M9 14l3-8 3 8m-5-2h4"/>',
+  pin:'<circle cx="12" cy="12" r="3.5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/><circle cx="12" cy="12" r="8"/>',
+  bookmark:'<path d="M6 4.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17l-6-4-6 4z"/>',
   paper:'<path d="M5 2.8h9l5 5v13.4H5zM14 3v5h5M8.5 12h7m-7 4h5"/>',
   down:'<path d="m6 9 6 6 6-6"/>',
   left:'<path d="m14.5 5.8-6.2 6.2 6.2 6.2"/>',
@@ -27,7 +32,7 @@ const paths={
   thm:'<path d="M12 2 22 19.5H2zM7 11h10l-5 8.5Z"/>',
   cor:'<circle cx="6" cy="5" r="2.6"/><circle cx="6" cy="19" r="2.6"/><circle cx="18" cy="12" r="2.6"/><path d="M6 7.6v8.8m0-8c0 3 3 3.6 6 3.6h3.4"/>',
   prop:'<path d="m12 2.5 9.5 9.5-9.5 9.5L2.5 12zM8.5 12h7"/>',
-  trash:'<path d="M3 6h18M9 6V3h6v3M5.5 6 7 21h-10zM10 10v7m4-7v7"/>',
+  trash:'<path d="M3 6h18M9 6V3h6v3M5.5 6 7 21h10l1.5-15M10 10v7m4-7v7"/>',
   clock:'<circle cx="12" cy="12" r="9.7"/><path d="M12 6v6l4 2"/>',
   lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
   filePlus:'<path d="M5 2.8h9l5 5v13.4H5zM14 3v5h5M12 11v7m-3.5-3.5h7"/>'
@@ -47,7 +52,7 @@ function notify(s){
   toastTimer=setTimeout(()=>el.hidden=true,3300);
 }
 function openDialog(title,content,cls=''){
-  hidePeek();closePopups();
+  hidePeek();closePopups();closeLookup(false);
   const el=$('#dialog');
   el.className=cls;
   el.innerHTML=`<div class="dlgTop"><h2 id="dialogTitle">${esc(title)}</h2><button class="ico" data-close aria-label="关闭对话框">${ico('x')}</button></div>${content}`;
@@ -72,7 +77,9 @@ function mathMarkup(tex,display=false){
   return `<span class="math ${display?'block':''}" data-tex="${esc(tex)}">${esc(simpleMath(tex))}</span>`;
 }
 let macroTable={};
+const formulaCache=new Map();
 function setMacros(macros){
+  formulaCache.clear();
   macroTable={};
   for(const [name,spec] of Object.entries(macros||{})){
     const [body,args]=Array.isArray(spec)?spec:[spec,0];
@@ -90,21 +97,44 @@ function typeset(root){
     const tex=el.dataset.tex;delete el.dataset.tex;
     if(tex.length>10500||badTex(tex))continue;
     try{
+      const key=(el.classList.contains('block')?'B':'I')+tex;
+      const known=formulaCache.get(key);
+      if(known){el.replaceChildren(known.cloneNode(true));continue}
       let prelude='';
       for(const [name,command] of Object.entries(macroTable))if(tex.includes('\\'+name))prelude+=command;
       const mjx=MathJax.tex2svg(prelude+tex,{display:el.classList.contains('block')});
       if(mjx.querySelector('[data-mml-node="merror"],[data-mjx-error],a,script,foreignObject,image'))continue;
       mjx.removeAttribute('tabindex');
+      if(tex.length<480){
+        if(formulaCache.size>=230)formulaCache.delete(formulaCache.keys().next().value);
+        formulaCache.set(key,mjx.cloneNode(true));
+      }
       el.replaceChildren(mjx);
     }catch{}
   }
 }
 function keyTitle(n){return n.name||n.hint||Paper.titleOf(n)}
-function partsHTML(parts){
+function textRun(value){
+  return esc(value.replace(/(\S)\n(?=\S)/g,(m,c)=>/[\u3400-\u9fff。！？；，]/.test(c)?c:c+' ')).replace(/\n{2,}/g,'<span class="paragraph"></span>');
+}
+function termButton(ids,body,extra=''){
+  const from=ids.length===1?(Glossary.get(ids[0])?.origin||'paper'):'multiple';
+  return `<button type="button" class="inline word ${from} ${extra}" aria-haspopup="dialog" aria-expanded="false" data-lookup="${ids.join(',')}">${body}</button>`;
+}
+function termsHTML(value,owner){
+  const removed=article.edits?.[owner]?.minus;
+  return Glossary.scan(value,owner).map(p=>{
+    const ids=removed?.length?p.ids?.filter(id=>!removed.includes(id)):p.ids;
+    return ids?.length?termButton(ids,esc(p.value)):textRun(p.value);
+  }).join('');
+}
+function partsHTML(parts,owner=current){
   return parts.map(p=>{
-    const value=p.math?mathMarkup(p.value,p.block):esc(p.value.replace(/(\S)\n(?=\S)/g,(m,c)=>/[\u3400-\u9fff。！？；，]/.test(c)?c:c+' '));
-    if(p.hits?.length>1) return `<button class="inline sym ${p.block?'blockLink':''}" data-symbols="${esc(JSON.stringify(p.hits))}" title="查看公式中关联的定义">${value}</button>`;
+    if(!p.math&&!p.id)return termsHTML(p.value,owner);
+    const value=p.math?mathMarkup(p.value,p.block):textRun(p.value);
+    if(p.hits?.length>1)return termButton(p.hits.map(h=>h.id),value,p.block?'blockLink':'');
     if(!p.id)return value;
-    return `<button data-go="${p.id}" class="inline ${p.block?'blockLink':''}">${value}</button>`;
+    if(byId.get(p.id)?.kind==='def')return termButton([p.id],value,p.block?'blockLink':'');
+    return `<button data-go="${p.id}" class="inline ref ${p.block?'blockLink':''}">${value}</button>`;
   }).join('');
 }

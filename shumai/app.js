@@ -63,11 +63,12 @@ async function recover(){
 function reindex(){
   nodes=Paper.link(parsed.nodes,article.edits);
   byId=new Map(nodes.map(n=>[n.id,n]));
+  Glossary.rebuild(nodes,article.glossary||[]);
 }
 function loadArticle(record,data,openReader=!mobile()){
   const parsedData=data||Paper.parse(record.text,record.title);
   if(!parsedData.nodes.length)throw Error('没有找到节点。请检查标题、编号或 LaTeX 环境。');
-  parsed=parsedData;article=record;
+  closeLookup(false);parsed=parsedData;article=record;
   reindex();
   article.read=article.read.filter(id=>byId.has(id));
   current=byId.has(article.selected)?article.selected:(nodes.find(n=>n.kind==='thm')||nodes[0]).id;
@@ -93,37 +94,51 @@ $('#finished').onclick=()=>{
 };
 function visit(id,source='link'){
   if(!byId.has(id))return;
-  hidePeek();closePopups();clearSearch();
+  hidePeek();closeLookup(false);closePopups();clearSearch();
   if($('#dialog').open)$('#dialog').close();
   if(current!==id){
-    trail[index].y=$('#reader').scrollTop;
+    savePlace();
     trail.splice(index+1);trail.push({id,y:0});index++;
   }
   navigate(id,source);
 }
+function savePlace(){
+  if(!trail[index]||$('#detail').hidden)return;
+  trail[index].y=$('#reader').scrollTop;
+  trail[index].proofOpen=$('#proof')?.open;
+}
 function navigate(id,source){
+  closeLookup(false);
+  const prior=current;
   const wasHidden=$('#detail').hidden;
-  current=id;relationTab='deps';
-  const reveal=hiddenKinds.delete(active().kind);
+  current=id;
+  const unhidden=hiddenKinds.delete(active().kind);
   $('#detail').hidden=false;
-  renderReader();
-  if(focusOnly||reveal||wasHidden)drawGraph();
-  else highlight();
+  if(id!==prior){
+    relationTab='deps';renderReader(trail[index].proofOpen);
+    $('#reader').scrollTop=trail[index].y;
+  }
+  if(wasHidden)reveal($('#detail'),20,'X');
+  else if(id!==prior)reveal($('#reader'),source==='history'?-7:7);
+  if(focusOnly||unhidden)drawGraph();
+  else if(mode==='list'){
+    $('#list [aria-current="true"]')?.setAttribute('aria-current','false');
+    $('#list [data-go="'+current+'"]')?.setAttribute('aria-current','true');
+    updatePhone();
+  }else highlight();
   if(mode==='list'){
-    renderList();
     const row=$('#list [aria-current="true"]');if(row)row.scrollIntoView({block:'nearest'});
   }else if(source!=='node'||wasHidden)locateCurrent();
   remember();
 }
 function move(step){
   if(!trail[index+step])return;
-  hidePeek();trail[index].y=$('#reader').scrollTop;index+=step;
+  hidePeek();savePlace();index+=step;
   navigate(trail[index].id,'history');
-  $('#reader').scrollTop=trail[index].y;
 }
 $('#back').onclick=()=>move(-1);$('#forward').onclick=()=>move(1);
 function closeReader(){
-  $('#detail').hidden=true;hidePeek();
+  savePlace();closeLookup(false);$('#detail').hidden=true;hidePeek();
   updatePhone();if(!mobile())fit();
 }
 $('#close').onclick=closeReader;
@@ -136,9 +151,14 @@ function readButton(){
   const read=isRead(current);
   $('#read').innerHTML=ico(read?'checked':'empty')+(read?'已读':'标记已读');
   $('#read').setAttribute('aria-pressed',read);
+  $('#progress').max=nodes.length||1;
+  $('#progress').value=article.read.length;
+  $('#progressLabel').textContent=`已读 ${article.read.length} / ${nodes.length} 个节点`;
+  $('#progressPct').textContent=`${Math.round(100*article.read.length/(nodes.length||1))}%`;
 }
-function renderReader(){
+function renderReader(proofOpen){
   const n=active();if(!n)return;
+  proofOpen??=n.proof.length<450;
   $('#back').disabled=index===0;$('#forward').disabled=index>=trail.length-1;
   $('#back').title=index?'返回 '+keyTitle(byId.get(trail[index-1].id)):'没有上一节点';
   $('#forward').title=index<trail.length-1?'前往 '+keyTitle(byId.get(trail[index+1].id)):'没有下一节点';
@@ -147,13 +167,26 @@ function renderReader(){
   reader.innerHTML=`<div class="statement">
     <div class="nodeTop">${badge(n,'tinted')}<button id="read" aria-pressed="false"></button></div>
     <h1>${inText(n.name||Paper.titleOf(n))}</h1>
-    <div class="prose">${partsHTML(n.bodyParts)||'<span class="muted">正文为空，可在原文中补充。</span>'}</div>
-    ${n.proof?`<details id="proof" ${n.proof.length<450?'open':''}><summary>${ico('down')}证明</summary><div class="prose proofText">${partsHTML(n.proofParts)}<span class="qed">□</span></div></details>`:''}
+    <div class="prose mainText">${partsHTML(n.bodyParts)||'<span class="muted">正文为空，可在原文中补充。</span>'}</div>
+    ${n.proof?`<details id="proof" ${proofOpen?'open':''}><summary>${ico('down')}证明</summary><div class="prose proofText"></div></details>`:''}
     ${missing.length?`<div class="warning">未定位的引用 · ${esc(missing.join('、'))}</div>`:''}
     <button class="lineLink" id="jumpSource" title="在原文中定位">${ico('paper')}<span>${esc(n.section?n.section.replace(/^(\d+)(\s+)/,'§ $1 '):'查看原文')}</span>· ${n.page?'第 '+n.page+' 页':'第 '+n.line+' 行'}</button>
     </div>
-    <div id="relations"><div class="tabs"><button data-tab="deps">依赖项 <span>${n.deps.length}</span></button><button data-tab="used">被引用 <span>${n.used.length}</span></button></div><div id="connections"></div></div>`;
+    <div id="relations"><div class="tabs"><button data-tab="deps">前置知识 <span>${n.deps.length}</span></button><button data-tab="used">被引用 <span>${n.used.length}</span></button></div><div id="connections"></div></div>`;
   typeset(reader);readButton();
+  const proof=$('#proof');
+  if(proof){
+    // Defer formula layout until the proof is visible.
+    function fillProof(){
+      if(!proof.open||!proof.isConnected)return;
+      const body=$('.proofText',proof);
+      if(body.hasChildNodes())return;
+      body.innerHTML=partsHTML(n.proofParts,n.id)+'<span class="qed">□</span>';
+      typeset(body);
+    }
+    proof.ontoggle=fillProof;
+    if(proof.open)fillProof();
+  }
   if(n.deps.length===0&&n.used.length)relationTab='used';
   renderRelations();reader.scrollTop=0;
   $('#read').onclick=()=>{
@@ -207,17 +240,12 @@ $('#reader').onscroll=hidePeek;
 document.addEventListener('click',e=>{
   const dest=e.target.closest('[data-go]');
   if(dest){visit(dest.dataset.go,dest.classList.contains('vertex')?'node':'link');return}
-  const symbols=e.target.closest('[data-symbols]');
-  if(symbols){
-    openDialog('公式中的定义','<div class="dlgBody">'+JSON.parse(symbols.dataset.symbols).map(h=>{
-      const n=byId.get(h.id);return `<button class="connection" data-go="${n.id}">${badge(n)}<b class="connName">${esc(keyTitle(n))}</b>${mathMarkup(h.symbol)}${ico('right')}</button>`;
-    }).join('')+'</div>');typeset($('#dialog'));
-  }
   if(!e.target.closest('.paper-control')){$('#shelf').hidden=true;$('#choose').setAttribute('aria-expanded','false')}
   if(!e.target.closest('#searchBox'))$('#results').hidden=true;
 });
 document.addEventListener('keydown',e=>{
   if($('#dialog').open)return;
+  if(!$('#lookup').hidden&&handleLookupKey(e))return;
   if(e.key==='Escape'){
     if(!$('#shelf').hidden||!$('#results').hidden||document.activeElement===$('#search')){
       closePopups();clearSearch();$('#search').blur();

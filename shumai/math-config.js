@@ -14,6 +14,6 @@ window.MathJax = {
     maxMacros: 500,
     maxBuffer: 15000
   },
-  svg: {fontCache:'local',internalSpeechTitles:false},
+  svg: {fontCache:'none',internalSpeechTitles:false},
   options: {enableMenu:false,enableAssistiveMml:false}
 };

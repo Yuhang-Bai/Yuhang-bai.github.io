@@ -25,6 +25,14 @@ const Paper = (() => {
   const mathRe = /\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|(?<!\\)\$((?:\\.|[^$\n\\]){1,10000}?)\$/g;
   const trimSpace = x=>x.replace(/\s+/g,' ').trim();
   const key = x=>trimSpace(x).toLowerCase();
+  function plural(term){
+    if(!/^[a-z][a-z \-]+[a-z]$/.test(term)||/(?:ness|ity|ous|ingness|ics|[a-rt-z]s|um)$/.test(term))return '';
+    if(/vertex$/.test(term))return term.replace(/vertex$/,'vertices');
+    if(/matrix$/.test(term))return term.replace(/matrix$/,'matrices');
+    if(/[^aeiou]y$/.test(term))return term.slice(0,-1)+'ies';
+    if(/(?:ch|sh|ss|x)$/.test(term))return term+'es';
+    return term+'s';
+  }
   const commandName = s=>s.replace(/\\(?:textbf|textit|emph|textsf|textsc|mathrm|operatorname|text|mbox|underline|bf|texttt)\s*\{([^{}]*)\}/g,'$1');
   function display(raw){
     let s = raw.replace(/\\(?:label|index|hypertarget)\s*\{[^{}]*\}/g,'')
@@ -65,14 +73,25 @@ const Paper = (() => {
     return {title:paperTitle&&trimSpace(display(paperTitle.replace(/\\\\/g,' ').replace(/\\thanks\{[^{}]*\}/g,''))),macros};
   }
   function definitionName(raw){
-    const s=trimSpace(raw);
-    const candidate=s.match(/\\(?:emph|textbf|textit|underline)\s*\{([^{}]{1,65})\}/)?.[1]
+    const s=trimSpace(raw.replace(/\\label\s*\{[^{}]*\}/g,''));
+    const candidate=s.match(/(?:称为|称作|叫做|称.{1,40}?为|called|termed)\s*(?:an?\s+)?[「“"]([^”」"\n]{1,45})[”」"]/i)?.[1]
+      ||s.match(/\\(?:emph|textbf|textit|underline|dfn|term)\s*\{([^{}]{1,65})\}/)?.[1]
       ||s.match(/(?:\*\*|__)([^*_\n]{1,55})(?:\*\*|__)/)?.[1]
+      ||s.match(/^([\u3400-\u9fffA-Za-z-]{2,16})\s*(?:是指|指的?是|是满足|是一个|是一种|是所有|是由|是具有|是使得|就是指|指满足|指具有|指由|指一个|定义为)/)?.[1]
+      ||s.match(/(?:称为|叫作|叫做|称作|称[^，。；]{1,45}?为|称\s*\$[^$]+\$\s*是)(?:一个)?\s*([\u3400-\u9fffA-Za-z-]{1,30})(?=，|。|；|、|当且仅当|[:：\s]|$)/)?.[1]
       ||s.match(/(?:称之?为|叫做?|称作|记作|称[^，。；]{1,45}?为)\s*[「“]?([\u3400-\u9fffA-Za-z\-]{1,20})(?=[。，、；”」：\s]|$)/)?.[1]
       ||s.match(/^(?:所谓)?[“「]?([\u3400-\u9fffA-Za-z\-]{2,20}?)[”」]?(?:是指|指的是|指满足|是满足|是一个|是一种|是所有|是由|是具有|是使得)/)?.[1]
       ||s.match(/(?:is (?:called|termed|said to be)|we call [\w$\\]+\s+)(?:\s+(?:an?|the))?\s+([a-z][a-z -]{1,50}?)(?=\s+(?:if|when|provided|whenever|such that)\b|[,.]|$)/i)?.[1]
       ||s.match(/^(?:An?|The)\s+([A-Za-z][A-Za-z\- ]{1,40}?)\s+is\s+(?:an?|the|said to be)\s+/i)?.[1];
     return candidate && display(candidate).trim();
+  }
+  function extraNames(raw,name){
+    const names=[];
+    const bilingual=name.match(/^([^（(]+)[（(]([^）)]+)[）)]$/);
+    if(bilingual)names.push(bilingual[1],bilingual[2]);
+    if(/^[\u3400-\u9fff]+[／/][a-z]/i.test(name))names.push(...name.split(/[／/]/));
+    for(const m of raw.matchAll(/(?:称为|叫做|称作|also called|also known as|又称|简称|亦称|called|termed|we call)\s*(?:an?\s+)?(?:\\(?:emph|textbf|textit|underline)\{|[“「"]|\*\*)([^{}”"」*\n]{2,55})(?:\}|[”」"]|\*\*)/gi))names.push(m[1]);
+    return Array.from(new Set(names.map(v=>v.trim()).filter(v=>v&&v!==name)));
   }
   function textHeader(line){
     const original=line.trim().replace(/^>\s*/,''), s=original.replace(/^#{1,6}\s*/,'').replace(/\*\*|__/g,'').trim();
@@ -86,9 +105,13 @@ const Paper = (() => {
     const sep=/^[ \t]*[.:：。．、\-–—]\s*/;
     rest=rest.replace(sep,'').trim();
     let name='';
-    const tag=rest.match(/^[（(【\[](.{1,110}?)[）)】\]]\s*/);
+    const tag=rest.match(/^[（(【\[]((?:[^（(）)】\]\n]|[（(][^（(）)\n]{1,70}[）)]){1,110})[）)】\]]\s*/);
+    const lead=kind==='def'&&rest.match(/^([A-Z][A-Za-z-]+(?: [a-zA-Z-]+){0,4})\.\s+(?=[A-Z])/);
     if(tag){ name=tag[1];rest=rest.slice(tag[0].length).replace(sep,''); }
-    else if(rest && (styled || num) && rest.length<=52 && !/[。；，,.;:：!?！？=]/.test(rest) && (styled || !/^(?:若|设|如果|对|令|假设|任意|存在|每个|一个|let |if |for |suppose |the |every |a |there )/i.test(rest))){
+    else if(lead&&!/^(?:If|Let|We|The|An|For|Every|Consider|Suppose|Assume)\b/.test(lead[1])){
+      name=lead[1];rest=rest.slice(lead[0].length);
+    }
+    else if(rest && (styled || num || /^[:：]/.test(s.slice(m[0].length).trim())) && rest.length<=52 && !/[。；，,.;:：!?！？=]/.test(rest) && (styled || !/^(?:若|设|如果|对|令|假设|任意|存在|每个|一个|let |if |for |suppose |the |every |a |there )/i.test(rest))){
       name=rest;rest='';
     }else if(/^([^.:：。；，,]{2,28})[:：]/.test(rest) && !/^(若|设|如果|对|令|let |if |for )/i.test(rest)){
       name=rest.match(/^([^:：]+)/)[1];rest=rest.slice(name.length+1);
@@ -129,10 +152,12 @@ const Paper = (() => {
       const proofTag=/(?:^|\n|(?<=[.。])\s*)[ \t]*(?:\*\*)?(?:证明|Proof)(?:\*\*)?[.。:：．]\s*(?:\*\*)?/i.exec(raw);
       if(proofTag){proof=raw.slice(proofTag.index+proofTag[0].length); raw=raw.slice(0,proofTag.index)}
       if(!name && kind==='def') name=definitionName(raw);
+      if(kind==='def'&&!name)name=trimSpace(raw).match(/^([^\s:，。]{1,22})\s*[:：]/)?.[1];
       const statement=display(raw);
       if(!statement&&!name&&!labels.length)return;
       const fallback=trimSpace(statement).replace(/\\[a-z]+\{([^{}]*)\}/ig,'$1').split(/[。！？；\n]/)[0];
       const node={id:'n'+nodes.length,kind,num,name:display(name||''),statement,proof:display(proof),labels,section:heading,line:line+1,end:end+1,page:pages[line],hint:fallback.slice(0,42)+(fallback.length>42?'…':'')};
+      if(kind==='def')node.names=extraNames(raw,node.name);
       for(const label of labels)aliasesByRef.set(label,node);
       nodes.push(node);last=node;
     };
@@ -264,7 +289,7 @@ const Paper = (() => {
     for(const n of nodes){
       for(const label of n.labels)record(byLabel,label,n);
       if(n.num)record(byNum,n.kind+'/'+n.num,n);
-      const names=[n.name,...n.aliases];
+      const names=[n.name,...(n.names||[]),...n.aliases];
       for(const term of names){
         if(!term||term.length>98)continue;
         const clean=term.trim();
@@ -274,6 +299,11 @@ const Paper = (() => {
         if(/^(?:definition|lemma|theorem|proof|定义|定理|引理|证明|推论|命题)$/i.test(clean))continue;
         record(byName,key(clean),n);
       }
+    }
+    for(const [term,n] of [...byName]){
+      if(n?.kind!=='def')continue;
+      const form=plural(term);
+      if(form&&!byName.has(form))byName.set(form,n);
     }
     const sorted=[...byName].filter(([,n])=>n).map(([s])=>s).sort((a,b)=>b.length-a.length);
     const words=sorted.length?new RegExp(sorted.map(t=>(/^[a-z0-9]/i.test(t)?'(?<![a-zA-Z0-9])':'')+escapes(t).replace(/\\ /g,'\\s+')+(/[a-z0-9]$/i.test(t)?'(?![a-zA-Z0-9])':'')).join('|'),'giu'):null;
@@ -374,6 +404,6 @@ const Paper = (() => {
     }
     return nodes;
   }
-  return {parse,link,kinds,titleOf,display};
+  return {parse,link,kinds,titleOf,display,plural};
 })();
 if(typeof module!=='undefined') module.exports=Paper;

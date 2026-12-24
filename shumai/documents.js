@@ -38,7 +38,8 @@ function showHelp(){
     <p>箭头从前置节点指向使用它的结论。实线表示编号、标签引用或手动添加的关系，虚线表示名称或别名匹配。这里只整理文章线索，没有验证逻辑依赖是否成立。</p>
     <p>拖动画布或节点，滚轮缩放。用底部图例筛选类型，点右上方的定位图标只看直接关联。按 <kbd>/</kbd> 搜索节点。</p>
     <h3>逐层查阅</h3>
-    <p>在正文和证明中，悬停在带下划线的词上预览，点击进入对应节点。用详情顶部的前进、后退按钮回到阅读路径上。点击铅笔可补充名称、别名、符号和依赖项。</p>
+    <p>点带下划线的名词，在原位查看定义。卡片内还可以继续查词，用返回键逐层返回，按 Esc 回到定理。本文的定义优先，通用释义仅作参考。点引理或定理编号可跳到对应节点。</p>
+    <p>遇到没有标记的术语，可以选中文字点「查定义」，或打开右上角的「查词」。你可以为这篇文章补充个人释义。点击铅笔可修改节点的名称、别名、符号和依赖项。</p>
     <h3>阅读记录</h3>
     <p>标记单个节点已读，或用页面顶部的开关标记整篇读完。两种记录互相独立。点文章标题可切换文章、移除记录或导出备份。文章在本机解析，清理浏览器数据会清除记录。</p>
     <p>从离线版迁移时，请先在原来的浏览器里点文章标题，选择「导出文章和进度」。在这里用「导入文章」打开导出的 JSON 文件。在线版同样只保存在当前浏览器中，换设备时也可这样迁移。</p>
@@ -170,6 +171,7 @@ function importDialog(file,base){
       const data={id,title:title.value.trim()||match?.title||next.title,text:next.text,read:[],edits:{},done:false};
       if(prev){
         data.done=!!prev.done;
+        if(Array.isArray(prev.glossary))data.glossary=prev.glossary.filter(v=>typeof v?.term==='string'&&v.term.trim()&&v.term.length<=80&&typeof v?.body==='string'&&v.body.length<=6000).map(v=>({term:v.term,body:v.body}));
         const map=new Map();
         if(base){
           for(const n of parsed.nodes){

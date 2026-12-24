@@ -59,7 +59,7 @@ p.hint{margin-top:6px}
   .statement{padding-top:34px}
 }
 @media(max-width:1120px){
-  :root{--side:350px;--pad:22px}
+  :root{--side:360px;--pad:22px}
   header{gap:15px;padding:0 20px}
   nav{gap:6px}
   .tools,.bottom{left:18px;right:18px}
@@ -136,7 +136,7 @@ p.hint{margin-top:6px}
   #focusNote{top:65px}
 }
 @media(max-width:560px){
-  #work .vertex{width:148px;height:98px;gap:6px;padding:10px 10px}
+  #work .vertex{width:148px;height:98px;gap:0;padding:0}
   .vertex .badge{font-size:1rem}
   .vertex strong{font-size:1.1rem;line-height:1.28;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
   .vertex .vread .icon{width:15px;height:15px}

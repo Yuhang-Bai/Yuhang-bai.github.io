@@ -1,9 +1,9 @@
 /* Layout: prerequisites first. Keep back-edges for mutually referring results. */
 const AtlasGraph=(()=>{
-  let W=184,H=78;
+  let W=218,H=80;
   function layout(nodes,compact=false,short=false){
-    W=compact?148:184;H=compact?98:78;
-    const X=compact?169:264,Y=compact?176:short?133:156;
+    W=compact?148:218;H=compact?98:80;
+    const X=compact?169:274,Y=compact?176:short?137:159;
     const ids=new Set(nodes.map(n=>n.id)),rows=[],rank=new Map(), queue=[],left=new Set(ids);
     const indeg=new Map(),byId=new Map(nodes.map(n=>[n.id,n]));
     const order=new Map(nodes.map((n,i)=>[n.id,i]));
