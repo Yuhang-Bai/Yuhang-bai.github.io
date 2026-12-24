@@ -55,10 +55,10 @@ const AtlasGraph=(()=>{
       for(let i=0;i<depth;i++)put(nodes.slice(i*span,(i+1)*span),i);
     }
     const W=vertical?clamp((width-46)/2,136,207):clamp((width-3*58-60)/4,182,230);
-    const H=vertical?66:height<293?68:76;
+    const H=vertical?66:height<248?64:height<305?70:76;
     const along=vertical?clamp((height-H-14)/Math.max(1,depth-1),H+27,121):
       clamp((Math.min(width*.86,width-78,1280)-W)/Math.max(1,depth-1),W+50,center?424:374);
-    const across=vertical?W+19:clamp((height-H-32)/Math.max(1,Math.max(span,3)-1),H+19,122);
+    const across=vertical?W+19:clamp((height-H-16)/Math.max(1,Math.max(span,3)-1),H+16,112);
     for(const c of coords.values()){
       const lateral=c.x*across,level=c.r*along;
       c.x=vertical?lateral:level;c.y=vertical?level:lateral;c.w=W;c.h=H;c.vertical=vertical;
@@ -72,6 +72,9 @@ const AtlasGraph=(()=>{
     }
     const edges=[];
     for(const n of nodes)for(const d of n.deps){
+      // Leave term matches available to the reader and neighbourhood layout,
+      // but reserve arrow ports only for the relationships shown on the map.
+      if(options.hideTermEdges&&d.type==='term')continue;
       const a=coords.get(d.id),b=coords.get(n.id);
       if(!a||!b||(center&&d.id!==anchor&&n.id!==anchor))continue;
       edges.push({from:d.id,to:n.id,kind:d.type,a,b,where:d.where});

@@ -163,10 +163,12 @@ function renderReader(proofOpen){
   $('#forward').title=index<trail.length-1?'前往 '+keyTitle(byId.get(trail[index+1].id)):'没有下一节点';
   const reader=$('#reader');
   const missing=n.missing.filter(t=>!/^(?:eq|fig|sec|tab|app|alg|chapter)[:_-]/i.test(t));
+  const title=n.name||Paper.titleOf(n);
+  $('#navLabel').hidden=!n.name;
   $('#navLabel').innerHTML=badge(n,'tinted');
-  $('#nodeTitle').innerHTML=inText(n.name||n.hint||Paper.titleOf(n));
-  $('#nodeTitle').classList.toggle('longTitle',wordLength(keyTitle(n))>6);
-  $('#nodeTitle').title=simpleMath(keyTitle(n));typeset($('#nodeTitle'));
+  $('#nodeTitle').innerHTML=inText(title);
+  $('#nodeTitle').classList.toggle('longTitle',wordLength(title)>6);
+  $('#nodeTitle').title=simpleMath(title);typeset($('#nodeTitle'));
   reader.innerHTML=`<div class="statement">
     <div class="prose mainText">${partsHTML(n.bodyParts)||'<span class="muted">正文为空，可在原文中补充。</span>'}</div>
     ${n.proof?`<details id="proof" ${proofOpen?'open':''}><summary>${ico('down')}证明</summary><div class="prose proofText"></div></details>`:''}
@@ -258,6 +260,7 @@ document.addEventListener('keydown',e=>{
     $('#selectionTool').hidden=true;getSelection()?.removeAllRanges();return;
   }
   if(e.key==='Escape'){
+    if(!$('#typePanel').hidden){closeType();$('#typeButton').focus();return}
     if(!$('#shelf').hidden||!$('#results').hidden||document.activeElement===$('#search')){
       closePopups();clearSearch();$('#search').blur();
     }else if($('main').classList.contains('expanded'))setExpanded(false);

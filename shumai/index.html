@@ -4,32 +4,32 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f9faf7">
+<meta name="theme-color" content="#ffffff">
 <meta name="description" content="在浏览器内解析 LaTeX、PDF 或数学文章，生成可逐层查阅的定理、引理与定义依赖图。">
 <meta name="referrer" content="no-referrer">
 <title>数脉 · 数学论文阅读器</title>
-<link rel="icon" href="mark.svg?v=3.2" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=3.2">
-<link rel="stylesheet" href="dialogs.css?v=3.2">
-<link rel="stylesheet" href="reader.css?v=3.2">
-<script src="appearance.js?v=3.2"></script>
-<script src="math-config.js?v=3.2"></script>
+<link rel="icon" href="mark.svg?v=4.0" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=4.0">
+<link rel="stylesheet" href="dialogs.css?v=4.0">
+<link rel="stylesheet" href="reader.css?v=4.0">
+<script src="appearance.js?v=4.0"></script>
+<script src="math-config.js?v=4.0"></script>
 <script async src="vendor/tex-svg.js"></script>
-<script defer src="example.js?v=3.2"></script>
-<script defer src="parser.js?v=3.2"></script>
-<script defer src="glossary.js?v=3.2"></script>
-<script defer src="graph.js?v=3.2"></script>
-<script defer src="pdf.js?v=3.2"></script>
-<script defer src="ui.js?v=3.2"></script>
-<script defer src="app.js?v=3.2"></script>
-<script defer src="view.js?v=3.2"></script>
-<script defer src="split.js?v=3.2"></script>
-<script defer src="lookup.js?v=3.2"></script>
-<script defer src="documents.js?v=3.2"></script>
+<script defer src="example.js?v=4.0"></script>
+<script defer src="parser.js?v=4.0"></script>
+<script defer src="glossary.js?v=4.0"></script>
+<script defer src="graph.js?v=4.0"></script>
+<script defer src="pdf.js?v=4.0"></script>
+<script defer src="ui.js?v=4.0"></script>
+<script defer src="app.js?v=4.0"></script>
+<script defer src="view.js?v=4.0"></script>
+<script defer src="split.js?v=4.0"></script>
+<script defer src="lookup.js?v=4.0"></script>
+<script defer src="documents.js?v=4.0"></script>
 </head>
 <body>
 <header>
-  <div class="brand"><img src="mark.svg?v=3.2" width="35" height="35" alt=""><b>数脉</b></div>
+  <div class="brand"><img src="mark.svg?v=4.0" width="35" height="35" alt=""><b>数脉</b></div>
   <span class="sep"></span>
   <div class="paper-control">
     <button id="choose" aria-haspopup="true" aria-expanded="false"><i data-icon="paper"></i><strong id="paperTitle"></strong><small id="paperTag">示例</small><i data-icon="down"></i></button>
@@ -61,20 +61,19 @@
     </div>
     <div id="list" hidden></div>
     <div class="tools">
-      <div id="searchBox">
-        <label class="floatPanel search" for="search"><i data-icon="search"></i><input autocomplete="off" id="search" aria-label="搜索节点或内容" placeholder="搜索定理、编号或术语"><kbd>/</kbd><button class="ico" id="clearSearch" aria-label="清空搜索" hidden><i data-icon="x"></i></button></label>
-        <div class="popup" id="results" hidden></div>
-      </div>
-      <div id="pager" role="group" aria-label="按原文顺序浏览">
-        <button id="prevNode" class="ico" title="上一个节点（←）" aria-label="上一个节点"><i data-icon="left"></i></button>
-        <button id="nodeIndex" aria-label="定位当前节点" title="定位当前节点"></button>
-        <button id="nextNode" class="ico" title="下一个节点（→）" aria-label="下一个节点"><i data-icon="right"></i></button>
-      </div>
       <div class="view">
-        <button id="focus" aria-label="只看关联" class="floatPanel" aria-pressed="false" title="显示当前节点的前置知识和引用它的节点"><i data-icon="focus"></i><span>只看关联</span><i class="switch"></i></button>
         <div class="floatPanel segment">
           <button data-mode="graph" aria-pressed="true" title="依赖图" aria-label="依赖图"><i data-icon="network"></i><span>依赖图</span></button>
           <button data-mode="list" aria-pressed="false" title="列表" aria-label="列表"><i data-icon="list"></i><span>列表</span></button>
+        </div>
+        <span class="sep"></span>
+        <div id="legend" aria-label="切换节点类型"></div>
+      </div>
+      <div class="finding">
+        <button id="focus" aria-label="只看关联" class="floatPanel" aria-pressed="false" title="显示当前节点的前置知识和引用它的节点"><i data-icon="focus"></i><span>只看关联</span><i class="switch"></i></button>
+        <div id="searchBox">
+          <label class="floatPanel search" for="search"><i data-icon="search"></i><input autocomplete="off" id="search" aria-label="搜索节点或内容" placeholder="搜索定理、编号或术语"><kbd>/</kbd><button class="ico" id="clearSearch" aria-label="清空搜索" hidden><i data-icon="x"></i></button></label>
+          <div class="popup" id="results" hidden></div>
         </div>
       </div>
     </div>
@@ -85,7 +84,11 @@
     </div>
     <div id="focusNote" hidden><button id="resetFocus" title="显示所有节点"></button></div>
     <div class="bottom">
-      <div id="legend" aria-label="切换节点类型"></div>
+      <div id="pager" role="group" aria-label="按原文顺序浏览">
+        <button id="prevNode" class="ico" title="上一个节点（←）" aria-label="上一个节点"><i data-icon="left"></i></button>
+        <button id="nodeIndex" aria-label="定位当前节点" title="定位当前节点"></button>
+        <button id="nextNode" class="ico" title="下一个节点（→）" aria-label="下一个节点"><i data-icon="right"></i></button>
+      </div>
       <div class="floatPanel zoom">
         <button id="minus" aria-label="缩小" title="缩小"><i data-icon="minus"></i></button>
         <button id="percent" aria-label="还原到 100%" title="还原到 100%">100%</button>
@@ -98,18 +101,38 @@
   <aside id="detail" aria-label="节点详情">
     <div id="divider" tabindex="0" role="separator" aria-label="调整图与详情的高度" title="拖动调整高度，双击还原" aria-orientation="horizontal"></div>
     <div class="detailNav">
-      <div class="history">
-        <button class="ico" id="back" aria-label="返回上一节点" title="返回上一节点 (Alt + ←)"><i data-icon="left"></i></button>
-        <button class="ico" id="forward" aria-label="前往下一节点" title="前往下一节点 (Alt + →)"><i data-icon="right"></i></button>
-      </div>
       <span id="navLabel"></span>
       <h1 id="nodeTitle"></h1>
       <button id="read" aria-pressed="false"></button>
       <div class="navActions">
+        <div class="history">
+        <button class="ico" id="back" aria-label="返回上一节点" title="返回上一节点 (Alt + ←)"><i data-icon="left"></i></button>
+        <button class="ico" id="forward" aria-label="前往下一节点" title="前往下一节点 (Alt + →)"><i data-icon="right"></i></button>
+        </div>
         <button id="dictionary" title="搜索术语或补充释义" aria-label="查词"><i data-icon="dictionary"></i><span>查词</span></button>
+        <div class="typeControl">
+          <button id="typeButton" aria-expanded="false" aria-controls="typePanel" aria-label="阅读设置" title="阅读设置">Aa</button>
+          <section id="typePanel" class="popup" hidden aria-label="阅读设置">
+            <div class="typeTop"><b>阅读设置</b><button id="resetType">恢复默认</button></div>
+            <div class="typeRow"><span>字号</span><div class="sizeStep">
+              <button data-size="-1" aria-label="缩小字号"><i data-icon="minus"></i></button>
+              <output id="textSize"></output>
+              <button data-size="1" aria-label="放大字号"><i data-icon="plus"></i></button>
+            </div></div>
+            <div class="typeRow"><span>字体</span><div class="typeOptions">
+              <button data-font="serif">衬线</button><button data-font="sans">无衬线</button>
+            </div></div>
+            <div class="typeRow"><span>行距</span><div class="typeOptions">
+              <button data-space="tight">紧凑</button><button data-space="normal">标准</button><button data-space="loose">宽松</button>
+            </div></div>
+            <div class="typeRow"><span>纸色</span><div class="typeOptions">
+              <button data-paper="light">白纸</button><button data-paper="warm">暖纸</button><button data-paper="night">夜间</button>
+            </div></div>
+          </section>
+        </div>
         <button class="ico" id="edit" aria-label="校对节点与依赖关系" title="校对节点与依赖关系"><i data-icon="pen"></i></button>
         <span class="sep"></span>
-        <button class="ico" id="expand" aria-label="展开阅读全文" title="展开阅读"><i data-icon="expand"></i></button>
+        <button id="expand" aria-pressed="false" title="专注阅读"><i data-icon="expand"></i><span>专注阅读</span></button>
         <button class="ico" id="close" aria-label="收起详情" title="收起详情"><i data-icon="down"></i></button>
       </div>
     </div>

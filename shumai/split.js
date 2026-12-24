@@ -2,16 +2,44 @@
 const divider=$('#divider'),desk=$('main');
 let splitRatio=0,sliding=null;
 const readingScroll=()=>mobile()?$('#reading'):$('#reader');
+// Keep the same passage near the top when a layout or font change reflows it.
+function readingAnchor(){
+  const el=readingScroll();
+  if(!el.scrollTop)return ()=>{};
+  const box=el.getBoundingClientRect(),x=box.left+30,y=box.top+22;
+  const pos=document.caretPositionFromPoint?.(x,y);
+  let range;
+  if(pos){
+    range=document.createRange();range.setStart(pos.offsetNode,pos.offset);range.collapse(true);
+  }else range=document.caretRangeFromPoint?.(x,y);
+  const ratio=el.scrollTop/el.scrollHeight;
+  if(!range||!el.contains(range.startContainer)||!range.getClientRects().length)
+    return ()=>{el.scrollTop=ratio*el.scrollHeight};
+  const offset=range.getBoundingClientRect().top-box.top;
+  return ()=>{el.scrollTop+=range.getBoundingClientRect().top-el.getBoundingClientRect().top-offset};
+}
 function setExpanded(on){
   if(desk.classList.contains('expanded')===on)return;
-  closeLookup(false);hidePeek();
+  closeLookup(false);hidePeek();closeType();
+  const restore=readingAnchor();
   desk.classList.toggle('expanded',on);
   const button=$('#expand');
-  button.innerHTML=ico(on?'reduce':'expand');
-  button.title=on?'返回图谱':'展开阅读';
+  button.title=on?'返回图谱':'专注阅读';
+  button.innerHTML=ico(on?'reduce':'expand')+'<span>'+button.title+'</span>';
   button.setAttribute('aria-label',button.title);
   button.setAttribute('aria-pressed',on);
   divider.hidden=on;
+  const pager=$('#pager');
+  if(on)$('#detail').append(pager);
+  else $('.bottom').prepend(pager);
+  $('#nodeIndex').disabled=on;
+  $('#nodeIndex').title=on?'原文顺序':'定位当前节点';
+  if(!on){
+    if(mode==='graph'&&refreshMap){drawGraph(false);locateCurrent()}
+    if(mode==='list')$('#list [aria-current=true]')?.scrollIntoView({block:'nearest'});
+  }
+  restore();
+  reveal($('#reader'),4);
 }
 $('#expand').onclick=()=>setExpanded(!desk.classList.contains('expanded'));
 function constrainSplit(ratio,save=false){
@@ -22,7 +50,7 @@ function constrainSplit(ratio,save=false){
   else desk.style.removeProperty('--readingHeight');
   divider.setAttribute('aria-valuemin',Math.floor(min*100));
   divider.setAttribute('aria-valuemax',Math.ceil(max*100));
-  divider.setAttribute('aria-valuenow',Math.round((splitRatio||.41)*100));
+  divider.setAttribute('aria-valuenow',Math.round((splitRatio||.54)*100));
   if(save)try{localStorage.setItem('shumai-reader-size',String(splitRatio))}catch{}
 }
 function restoreSplit(){

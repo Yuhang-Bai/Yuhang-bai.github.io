@@ -5,7 +5,7 @@ const drawn={...view};
 let nextFrame=0,lastFrame=0,ready=false,byEndpoint=new Map(),longEdges=[];
 let pendingMove=null,moveFrame=0;
 let gridCols=0,gridStart=0,gridSize=1,gridData=[],minZoom=.04;
-let automatic=true, nearPage={deps:0,used:0},pageRoot='',pageSize=0;
+let refreshMap=false,automatic=true, nearPage={deps:0,used:0},pageRoot='',pageSize=0;
 function setView(){
   graph.hidden=mode!=='graph';$('#list').hidden=!graph.hidden;
   $('.zoom').hidden=graph.hidden;
@@ -29,16 +29,16 @@ $('#prevNode').onclick=()=>stepNode(-1);
 $('#nextNode').onclick=()=>stepNode(1);
 $('#nodeIndex').onclick=()=>{if(mode==='list')$('#list [aria-current=true]')?.scrollIntoView({block:'center'});else locateCurrent(true)};
 function region(){
-  const top=mobile()?56:64,bottom=mobile()?49:56;
+  const top=mobile()?56:54,bottom=mobile()?49:44;
   return {w:graph.clientWidth,h:Math.max(84,graph.clientHeight-top-bottom),top};
 }
 function arrange(ns,local=false){
   const area=region();
-  return AtlasGraph.layout(ns,{width:area.w,height:area.h,vertical:mobile(),anchor:local?current:null,grid:gridCols});
+  return AtlasGraph.layout(ns,{width:area.w,height:area.h,vertical:mobile(),anchor:local?current:null,grid:gridCols,hideTermEdges:true});
 }
 function scaleFor(lay){
   const a=region(),b=AtlasGraph.bounds(lay.coords);
-  return Math.max(.0001,Math.min((a.w-(mobile()?22:54))/b.w,(a.h-8)/b.h,1));
+  return Math.max(.0001,Math.min((a.w-(mobile()?22:54))/b.w,(a.h-(mobile()?8:0))/b.h,1));
 }
 function gridPage(candidates){
   const area=region(),{W,H}=arrange([]),gap=mobile()?18:28;
@@ -83,6 +83,8 @@ $('#nearPages').onclick=e=>{
 };
 function drawGraph(animate=true){
   finishMove();closeLookup(false);updatePager();
+  if(mode==='graph'&&desk.classList.contains('expanded')){refreshMap=true;return}
+  refreshMap=false;
   const candidates=nodes.filter(n=>!hiddenKinds.has(n.kind));
   const kinds=[...new Set(nodes.map(n=>n.kind))];
   $('#legend').innerHTML=kinds.map(k=>`<button class="${k}" aria-pressed="${!hiddenKinds.has(k)}" data-filter="${k}" title="显示或隐藏${Paper.kinds[k][0]}"><i></i>${Paper.kinds[k][0]}</button>`).join('');
@@ -105,8 +107,8 @@ function drawGraph(animate=true){
   vertices.style.setProperty('--nodeW',layout.W+'px');vertices.style.setProperty('--nodeH',layout.H+'px');
   vertices.innerHTML=visible.map(n=>{
     const c=layout.coords.get(n.id);
-    const wrap=wordLength(keyTitle(n))>(c.w-(mobile()?25:37))/(mobile()?15.7:17);
-    return `<button data-go="${n.id}" class="vertex ${n.kind}" style="transform:translate3d(${c.x}px,${c.y}px,0) translate(-50%,-50%)" aria-label="${esc(Paper.titleOf(n)+' '+simpleMath(keyTitle(n)))}"><span class="nodeCard ${wrap?'longNode':''}"><span class="vhead"><i></i>${esc(Paper.titleOf(n))}<span class="vread">${ico('checked')}</span></span><strong>${inText(keyTitle(n))}</strong></span></button>`;
+    const wrap=wordLength(keyTitle(n))>(c.w-(innerWidth<=960?28:79))/16;
+    return `<button data-go="${n.id}" class="vertex ${n.kind}" style="transform:translate3d(${c.x}px,${c.y}px,0) translate(-50%,-50%)" aria-label="${esc(Paper.titleOf(n)+' '+simpleMath(keyTitle(n)))}"><span class="nodeCard ${wrap?'longNode':''}"><span class="kindMark">${ico(n.kind)}</span><span class="vhead">${esc(Paper.titleOf(n))}<span class="vread">${ico('checked')}</span></span><strong>${inText(keyTitle(n))}</strong></span></button>`;
   }).join('');
   if(visible.length<130)typeset(vertices);
   $('#paths').innerHTML=layout.edges.map(e=>`<path data-from="${e.from}" data-to="${e.to}" class="wire ${e.kind}" d="${AtlasGraph.connect(e,layout.coords)}"/>`).join('');
@@ -176,6 +178,7 @@ function fit(smooth=true,overview=true){
 }
 function locateCurrent(force=false){
   if(!layout||mode!=='graph')return;
+  if(desk.classList.contains('expanded')){refreshMap=true;return}
   const c=layout.coords.get(current);if(!c)return;
   const a=region(),x=view.x+c.x*view.z,y=view.y+c.y*view.z;
   const dx=(c.w/2+10)*view.z,dy=(c.h/2+5)*view.z;
@@ -329,7 +332,7 @@ function drawMap(){
   ctx.clearRect(0,0,468,64);
   for(const [id,c] of layout.coords){
     if(id===current)continue;
-    ctx.fillStyle='#829e94';
+    ctx.fillStyle='#8697b4';
     ctx.fillRect(4+(c.x-c.w/2-x0)*sx,4+(c.y-c.h/2-y0)*sy,Math.max(1.7,c.w*sx),Math.max(1.5,c.h*sy));
   }
   const c=layout.coords.get(current);

@@ -65,6 +65,7 @@ function openDialog(title,content,cls=''){
   return el;
 }
 function closePopups(){
+  closeType();
   $('#results').hidden=true;$('#shelf').hidden=true;$('#choose').setAttribute('aria-expanded','false');
 }
 const signs={
@@ -158,6 +159,7 @@ function textRun(value){
   return esc(cleanProse(value).replace(/(\S)\n(?=\S)/g,(m,c)=>/[\u3400-\u9fff。！？；，]/.test(c)?c:c+' ')).replace(/\n{2,}/g,'<span class="paragraph"></span>');
 }
 function termButton(ids,body,extra=''){
+  if(!extra&&!body.includes('<')&&wordLength(body)<=9)extra='shortTerm';
   const from=ids.length===1?(Glossary.get(ids[0])?.origin||'paper'):'multiple';
   return `<span role="button" tabindex="0" class="inline word ${from} ${extra}" aria-haspopup="dialog" aria-expanded="false" data-lookup="${ids.join(',')}">${body}</span>`;
 }
