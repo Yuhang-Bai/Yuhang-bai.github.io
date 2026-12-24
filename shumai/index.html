@@ -4,42 +4,44 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c121d">
+<meta name="theme-color" content="#f9faf7">
 <meta name="description" content="在浏览器内解析 LaTeX、PDF 或数学文章，生成可逐层查阅的定理、引理与定义依赖图。">
 <meta name="referrer" content="no-referrer">
 <title>数脉 · 数学论文阅读器</title>
-<link rel="icon" href="mark.svg?v=2.0" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=2.0">
-<link rel="stylesheet" href="dialogs.css?v=2.0">
-<link rel="stylesheet" href="reader.css?v=2.0">
-<script src="appearance.js?v=2.0"></script>
-<script src="math-config.js?v=2.0"></script>
+<link rel="icon" href="mark.svg?v=3.0" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=3.0">
+<link rel="stylesheet" href="dialogs.css?v=3.0">
+<link rel="stylesheet" href="reader.css?v=3.0">
+<script src="appearance.js?v=3.0"></script>
+<script src="math-config.js?v=3.0"></script>
 <script async src="vendor/tex-svg.js"></script>
-<script defer src="example.js?v=2.0"></script>
-<script defer src="parser.js?v=2.0"></script>
-<script defer src="glossary.js?v=2.0"></script>
-<script defer src="graph.js?v=2.0"></script>
-<script defer src="pdf.js?v=2.0"></script>
-<script defer src="ui.js?v=2.0"></script>
-<script defer src="app.js?v=2.0"></script>
-<script defer src="view.js?v=2.0"></script>
-<script defer src="lookup.js?v=2.0"></script>
-<script defer src="documents.js?v=2.0"></script>
+<script defer src="example.js?v=3.0"></script>
+<script defer src="parser.js?v=3.0"></script>
+<script defer src="glossary.js?v=3.0"></script>
+<script defer src="graph.js?v=3.0"></script>
+<script defer src="pdf.js?v=3.0"></script>
+<script defer src="ui.js?v=3.0"></script>
+<script defer src="app.js?v=3.0"></script>
+<script defer src="view.js?v=3.0"></script>
+<script defer src="split.js?v=3.0"></script>
+<script defer src="lookup.js?v=3.0"></script>
+<script defer src="documents.js?v=3.0"></script>
 </head>
 <body>
 <header>
-  <div class="brand"><img src="mark.svg?v=2.0" width="35" height="35" alt=""><b>数脉</b></div>
+  <div class="brand"><img src="mark.svg?v=3.0" width="35" height="35" alt=""><b>数脉</b></div>
   <span class="sep"></span>
   <div class="paper-control">
     <button id="choose" aria-haspopup="true" aria-expanded="false"><i data-icon="paper"></i><strong id="paperTitle"></strong><small id="paperTag">示例</small><i data-icon="down"></i></button>
     <div id="shelf" class="popup" hidden></div>
   </div>
   <nav>
+    <div id="progressFoot" title="已读节点"><span id="progressLabel"></span><progress id="progress" max="1" value="0" aria-label="已读节点"></progress><span id="progressPct"></span></div>
+    <button id="finished" class="textBtn" aria-pressed="false" title="标记整篇文章已读完"></button>
+    <span class="sep"></span>
     <button id="appearance" class="ico" title="切换外观" aria-label="切换外观"></button>
     <button id="help" class="ico" aria-label="使用帮助" title="使用帮助"><i data-icon="help"></i></button>
-    <button id="source" class="textBtn" title="查看或编辑原文"><i data-icon="book"></i><span>原文</span></button>
-    <span class="sep"></span>
-    <button id="finished" class="textBtn" aria-pressed="false" title="标记整篇文章已读完"></button>
+    <button id="source" class="textBtn" aria-label="查看原始文件" title="查看或编辑原文（含 LaTeX 源码）"><i data-icon="book"></i><span>原文</span></button>
     <button id="import" class="mainBtn" aria-label="导入文章"><i data-icon="plus"></i>导入文章</button>
   </nav>
 </header>
@@ -60,18 +62,28 @@
     <div id="list" hidden></div>
     <div class="tools">
       <div id="searchBox">
-        <label class="floatPanel search" for="search"><i data-icon="search"></i><input autocomplete="off" id="search" aria-label="搜索节点或内容" placeholder="搜索节点或内容"><kbd>/</kbd><button class="ico" id="clearSearch" aria-label="清空搜索" hidden><i data-icon="x"></i></button></label>
+        <label class="floatPanel search" for="search"><i data-icon="search"></i><input autocomplete="off" id="search" aria-label="搜索节点或内容" placeholder="搜索定理、编号或术语"><kbd>/</kbd><button class="ico" id="clearSearch" aria-label="清空搜索" hidden><i data-icon="x"></i></button></label>
         <div class="popup" id="results" hidden></div>
       </div>
+      <div id="pager" role="group" aria-label="按原文顺序浏览">
+        <button id="prevNode" class="ico" title="上一个节点（←）" aria-label="上一个节点"><i data-icon="left"></i></button>
+        <button id="nodeIndex" aria-label="定位当前节点" title="定位当前节点"></button>
+        <button id="nextNode" class="ico" title="下一个节点（→）" aria-label="下一个节点"><i data-icon="right"></i></button>
+      </div>
       <div class="view">
+        <button id="focus" aria-label="只看关联" class="floatPanel" aria-pressed="false" title="显示当前节点的前置知识和引用它的节点"><i data-icon="focus"></i><span>只看关联</span><i class="switch"></i></button>
         <div class="floatPanel segment">
-          <button data-mode="graph" aria-pressed="true" title="依赖图"><i data-icon="network"></i><span>依赖图</span></button>
-          <button data-mode="list" aria-pressed="false" title="节点列表"><i data-icon="list"></i><span>列表</span></button>
+          <button data-mode="graph" aria-pressed="true" title="依赖图" aria-label="依赖图"><i data-icon="network"></i><span>依赖图</span></button>
+          <button data-mode="list" aria-pressed="false" title="列表" aria-label="列表"><i data-icon="list"></i><span>列表</span></button>
         </div>
-        <button class="floatPanel ico" id="focus" aria-pressed="false" aria-label="仅看所选节点和相邻节点" title="仅看所选节点和相邻节点"><i data-icon="focus"></i></button>
       </div>
     </div>
-    <div id="focusNote" hidden><button class="floatPanel" id="resetFocus"><i data-icon="focus"></i>仅看关联<i data-icon="x"></i></button></div>
+    <div id="nearPages" hidden></div>
+    <div id="overview" hidden>
+      <canvas id="miniature" width="468" height="64" aria-label="全图导航，点击或拖动定位" title="拖动定位，点上方编号回到当前节点"></canvas>
+      <div id="viewportBox"></div>
+    </div>
+    <div id="focusNote" hidden><button id="resetFocus" title="显示所有节点"></button></div>
     <div class="bottom">
       <div id="legend" aria-label="切换节点类型"></div>
       <div class="floatPanel zoom">
@@ -82,24 +94,31 @@
         <button id="fit" aria-label="适应画布" title="适应画布，双击空白处重置排列"><i data-icon="fit"></i></button>
       </div>
     </div>
-    <div id="phonePeek" hidden></div>
   </div>
   <aside id="detail" aria-label="节点详情">
+    <div id="divider" tabindex="0" role="separator" aria-label="调整图与详情的高度" title="拖动调整高度，双击还原" aria-orientation="horizontal"></div>
     <div class="detailNav">
       <div class="history">
-        <button class="ico" id="back" aria-label="返回上一节点" title="返回上一节点 (Alt + 左方向键)"><i data-icon="left"></i></button>
-        <button class="ico" id="forward" aria-label="前往下一节点" title="前往下一节点 (Alt + 右方向键)"><i data-icon="right"></i></button>
+        <button class="ico" id="back" aria-label="返回上一节点" title="返回上一节点 (Alt + ←)"><i data-icon="left"></i></button>
+        <button class="ico" id="forward" aria-label="前往下一节点" title="前往下一节点 (Alt + →)"><i data-icon="right"></i></button>
       </div>
-      <span id="navLabel">节点详情</span>
+      <span id="navLabel"></span>
+      <h1 id="nodeTitle"></h1>
+      <button id="read" aria-pressed="false"></button>
       <div class="navActions">
-        <button id="dictionary" title="搜索术语或补充释义"><i data-icon="dictionary"></i>查词</button>
+        <button id="dictionary" title="搜索术语或补充释义" aria-label="查词"><i data-icon="dictionary"></i><span>查词</span></button>
         <button class="ico" id="edit" aria-label="校对节点与依赖关系" title="校对节点与依赖关系"><i data-icon="pen"></i></button>
-        <button class="ico" id="close" aria-label="收起详情" title="收起详情"><i data-icon="x"></i></button>
+        <span class="sep"></span>
+        <button class="ico" id="expand" aria-label="展开阅读全文" title="展开阅读"><i data-icon="expand"></i></button>
+        <button class="ico" id="close" aria-label="收起详情" title="收起详情"><i data-icon="down"></i></button>
       </div>
     </div>
-    <article id="reader"></article>
-    <div id="progressFoot"><span id="progressLabel"></span><progress id="progress" max="1" value="0" aria-label="已读节点"></progress><span id="progressPct"></span></div>
+    <div id="reading">
+      <article id="reader"></article>
+      <section id="relations" aria-label="关联节点"></section>
+    </div>
   </aside>
+  <div id="phonePeek" hidden></div>
 </main>
 <div id="peek" hidden></div>
 <section id="lookup" role="dialog" aria-label="术语释义" hidden></section>

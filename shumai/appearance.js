@@ -1,7 +1,7 @@
 'use strict';
 function setAppearance(mode){
   document.documentElement.dataset.theme=mode;
-  document.querySelector('meta[name="theme-color"]').content=mode==='night'?'#0c121d':'#f7f9ff';
+  document.querySelector('meta[name="theme-color"]').content=mode==='night'?'#16201f':'#ffffff';
   const button=document.querySelector('#appearance');
   if(button){
     button.title=mode==='night'?'切换浅色模式':'切换深色模式';
@@ -9,8 +9,8 @@ function setAppearance(mode){
     button.innerHTML=ico(mode==='night'?'sun':'moon');
   }
 }
-try{setAppearance(localStorage.getItem('shumai-theme')==='day'?'day':'night')}
-catch{setAppearance('night')}
+try{setAppearance(localStorage.getItem('shumai-theme')==='night'?'night':'day')}
+catch{setAppearance('day')}
 document.addEventListener('DOMContentLoaded',()=>{
   setAppearance(document.documentElement.dataset.theme);
   document.querySelector('#appearance').onclick=()=>{

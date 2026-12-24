@@ -1,14 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 42" fill="none" stroke-linecap="round">
- <defs>
-  <linearGradient id="sea" x1="4" x2="38" y1="34" y2="6" gradientUnits="userSpaceOnUse">
-   <stop stop-color="#4385ff"/><stop offset=".5" stop-color="#66bcff"/><stop offset="1" stop-color="#7af6dc"/>
-  </linearGradient>
- </defs>
- <g stroke="url(#sea)" stroke-width="2.4">
-  <path d="M3 27Q14-6 21 20.8T39 14"/>
-  <path d="M3 23Q14-3 21 20.8T39 18" opacity=".58"/>
-  <path d="M3 15Q14 48 21 21.2T39 28"/>
-  <path d="M3 19Q14 45 21 21.2T39 24" opacity=".58"/>
- </g>
- <circle cx="21" cy="21" r="3.8" fill="#69c5ff"/>
+<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+<rect x="1" y="1" width="38" height="38" rx="11" fill="#166854"/>
+<path d="M8 22.3 20 29l12-6.7M8 17.3 20 24l12-6.7" fill="none" stroke="#b1e5c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m8 12.5 12-6.2 12 6.2-12 6.8z" fill="#f5fff9" transform="translate(0 1.8)"/>
 </svg>

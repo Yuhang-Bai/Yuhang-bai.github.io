@@ -3,6 +3,8 @@ const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={
+  expand:'<path d="M8.5 4H4v4.5M15.5 4H20v4.5M4 15.5V20h4.5M15.5 20H20v-4.5"/>',
+  reduce:'<path d="M4 8.5h4.5V4m7 0v4.5H20M4 15.5h4.5V20m7 0v-4.5H20"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
   moon:'<path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z"/>',
   dictionary:'<path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5a2.5 2.5 0 0 0 0 5H20M5 4.5v16m13-2v4M9 14l3-8 3 8m-5-2h4"/>',
@@ -65,16 +67,41 @@ function openDialog(title,content,cls=''){
 function closePopups(){
   $('#results').hidden=true;$('#shelf').hidden=true;$('#choose').setAttribute('aria-expanded','false');
 }
+const signs={
+  forall:'∀',exists:'∃',in:'∈',notin:'∉',ni:'∋',to:'→',mapsto:'↦',rightarrow:'→',Rightarrow:'⇒',implies:'⇒',
+  iff:'⇔',Leftarrow:'⇐',Longrightarrow:'⟹',Leftrightarrow:'⇔',infty:'∞',cdot:'·',ldots:'…',dots:'…',cdots:'⋯',
+  le:'≤',leq:'≤',leqslant:'≤',ge:'≥',geq:'≥',geqslant:'≥',ne:'≠',neq:'≠',approx:'≈',equiv:'≡',
+  subset:'⊂',subseteq:'⊆',supset:'⊃',supseteq:'⊇',emptyset:'∅',varnothing:'∅',cup:'∪',cap:'∩',bigcup:'⋃',bigcap:'⋂',
+  setminus:'∖',times:'×',pm:'±',sum:'∑',int:'∫',prod:'∏',partial:'∂',nabla:'∇',perp:'⊥',oplus:'⊕',otimes:'⊗',
+  alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ϵ',varepsilon:'ε',lambda:'λ',theta:'θ',mu:'μ',sigma:'σ',phi:'ϕ',varphi:'φ',
+  eta:'η',pi:'π',omega:'ω',tau:'τ',rho:'ρ',nu:'ν',xi:'ξ',chi:'χ',psi:'ψ',zeta:'ζ',Delta:'Δ',Sigma:'Σ',Omega:'Ω',
+  left:'',right:'',quad:' ',qquad:' ',displaystyle:'',limits:'',mid:'∣',langle:'⟨',rangle:'⟩',ldotp:'.'
+};
 function simpleMath(value){
-  return value.replace(/\\(?:mathbb|mathbf|mathcal|mathrm|operatorname|text)\{([^{}]*)\}/g,'$1')
-    .replace(/\\(?:leq|le)\b/g,'≤').replace(/\\(?:geq|ge)\b/g,'≥').replace(/\\in\b/g,'∈')
-    .replace(/\\to\b/g,'→').replace(/\\subseteq\b/g,'⊆').replace(/[{}$]/g,'');
+  const letters={R:'ℝ',C:'ℂ',Z:'ℤ',N:'ℕ',Q:'ℚ',F:'𝔽'};
+  return String(value||'').replace(/\\mathbb\s*\{?([RCZNQF])\}?/g,(_,l)=>letters[l])
+    .replace(/\\(?:d|t)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g,'($1)/($2)')
+    .replace(/\\sqrt\{([^{}]+)\}/g,'√($1)').replace(/\\(?:begin|end)\s*\{[^{}]*\}/g,' ')
+    .replace(/\\(?:mathbb|mathbf|mathcal|mathsf|mathfrak|mathrm|operatorname|text|textrm|mbox|emph|textbf|textit|underline|textsc|texttt|textsf|dfn|defn|term)\b/g,'')
+    .replace(/\\([a-zA-Z]+)/g,(_,k)=>Object.hasOwn(signs,k)?signs[k]:k)
+    .replace(/\\[\,;:! ]/g,' ').replace(/[\\{}$]/g,'').replace(/~+/g,' ');
+}
+function cleanProse(value){
+  return value.replace(/\\(?:label|index|cite|vspace|hspace|footnotemark|hypertarget)\*?(?:\[[^\]]*\])?\s*\{[^{}]*\}/g,'')
+    .replace(/\\(?:href|hyperref)(?:\[[^\]]*\]|\{[^{}]*\})\{([^{}]*)\}/g,'$1')
+    .replace(/\\(?:begin|end)\s*\{[^{}]+\}/g,' ').replace(/\\(?:par|noindent|smallskip|medskip|bigskip|newline|item)\b/g,' ')
+    .replace(/\\(?:[a-zA-Z@]+\*?)\s*\{([^{}]*)\}/g,'$1')
+    .replace(/\\([a-zA-Z]+)/g,(_,k)=>Object.hasOwn(signs,k)?signs[k]:'')
+    .replace(/\\([%&#_])/g,'$1').replace(/\\[ ,;:!]/g,' ').replace(/\\\\/g,'\n').replace(/\\[()[\]]/g,'');
 }
 function inText(s){
-  return s.split(/(\$[^$\n]+\$|\\\(.+?\\\))/g).map((v,i)=>i%2?mathMarkup(v.startsWith('$')?v.slice(1,-1):v.slice(2,-2)):esc(v)).join('');
+  return s.split(/(\$[^$\n]+\$|\\\(.+?\\\))/g).map((v,i)=>i%2?mathMarkup(v.startsWith('$')?v.slice(1,-1):v.slice(2,-2)):esc(cleanProse(v))).join('');
 }
 function mathMarkup(tex,display=false){
-  return `<span class="math ${display?'block':''}" data-tex="${esc(tex)}">${esc(simpleMath(tex))}</span>`;
+  const simple=simpleMath(tex);
+  const unsure=/\\(?!sin\b|cos\b|lim\b|min\b|max\b|sup\b|inf\b|log\b|exp\b)[a-zA-Z]+/.test(tex.replace(/\\([a-zA-Z]+)/g,(t,k)=>Object.hasOwn(signs,k)||/^math/.test(k)?'':t));
+  const fallback=unsure?'〔公式待排版〕':simple;
+  return `<span class="math ${display?'block':''}" data-tex="${esc(tex)}">${esc(fallback)}</span>`;
 }
 let macroTable={};
 const formulaCache=new Map();
@@ -91,11 +118,14 @@ function setMacros(macros){
 function badTex(tex){
   return /\\(?:require|href|url|cssId|html|unicode|style|class|include|input|bbox|enclose|code|def|gdef|let|catcode|verb|special|newcommand|renewcommand|newenvironment|csname|Declare|expandafter|loop|write|read|usepackage|color|textcolor|require|begin\{(?:html|style))\b/i.test(tex);
 }
+function unreadable(el){
+  el.classList.add('unresolved');el.textContent='〔公式含未识别的记号〕';
+}
 function typeset(root){
   if(!window.MathJax?.tex2svg)return;
   for(const el of $$('.math[data-tex]',root)){
     const tex=el.dataset.tex;delete el.dataset.tex;
-    if(tex.length>10500||badTex(tex))continue;
+    if(tex.length>10500||badTex(tex)){unreadable(el);continue}
     try{
       const key=(el.classList.contains('block')?'B':'I')+tex;
       const known=formulaCache.get(key);
@@ -103,19 +133,22 @@ function typeset(root){
       let prelude='';
       for(const [name,command] of Object.entries(macroTable))if(tex.includes('\\'+name))prelude+=command;
       const mjx=MathJax.tex2svg(prelude+tex,{display:el.classList.contains('block')});
-      if(mjx.querySelector('[data-mml-node="merror"],[data-mjx-error],a,script,foreignObject,image'))continue;
+      if(mjx.querySelector('[data-mml-node="merror"],[data-mjx-error],a,script,foreignObject,image')||/\\[A-Za-z]+/.test(mjx.textContent)){unreadable(el);continue}
       mjx.removeAttribute('tabindex');
       if(tex.length<480){
         if(formulaCache.size>=230)formulaCache.delete(formulaCache.keys().next().value);
         formulaCache.set(key,mjx.cloneNode(true));
       }
       el.replaceChildren(mjx);
-    }catch{}
+    }catch{unreadable(el)}
   }
+}
+function wordLength(text){
+  return Array.from(simpleMath(text)).reduce((n,c)=>n+(/[^\x00-\xff]/.test(c)?1:/[il1 .,'|]/.test(c)?.31:.58),0);
 }
 function keyTitle(n){return n.name||n.hint||Paper.titleOf(n)}
 function textRun(value){
-  return esc(value.replace(/(\S)\n(?=\S)/g,(m,c)=>/[\u3400-\u9fff。！？；，]/.test(c)?c:c+' ')).replace(/\n{2,}/g,'<span class="paragraph"></span>');
+  return esc(cleanProse(value).replace(/(\S)\n(?=\S)/g,(m,c)=>/[\u3400-\u9fff。！？；，]/.test(c)?c:c+' ')).replace(/\n{2,}/g,'<span class="paragraph"></span>');
 }
 function termButton(ids,body,extra=''){
   const from=ids.length===1?(Glossary.get(ids[0])?.origin||'paper'):'multiple';
@@ -128,13 +161,13 @@ function termsHTML(value,owner){
     return ids?.length?termButton(ids,esc(p.value)):textRun(p.value);
   }).join('');
 }
-function partsHTML(parts,owner=current){
+function partsHTML(parts,owner=current,inCard=false){
   return parts.map(p=>{
     if(!p.math&&!p.id)return termsHTML(p.value,owner);
     const value=p.math?mathMarkup(p.value,p.block):textRun(p.value);
     if(p.hits?.length>1)return termButton(p.hits.map(h=>h.id),value,p.block?'blockLink':'');
     if(!p.id)return value;
-    if(byId.get(p.id)?.kind==='def')return termButton([p.id],value,p.block?'blockLink':'');
+    if(inCard||p.type==='term'||byId.get(p.id)?.kind==='def')return termButton([p.id],value,p.block?'blockLink':'');
     return `<button data-go="${p.id}" class="inline ref ${p.block?'blockLink':''}">${value}</button>`;
   }).join('');
 }

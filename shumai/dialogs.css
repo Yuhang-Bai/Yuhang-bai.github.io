@@ -52,107 +52,19 @@ p.hint{margin-top:6px}
 .sourceLine>span{color:#808da2;min-width:45px;text-align:right;user-select:none;font: .83rem Consolas,monospace}
 .sourceLine code{flex:1;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-family:Consolas,"Microsoft YaHei",monospace}
 .sourceLine.marked{background:#ebeaff}
-@media(min-width:1650px){
-  :root{--side:30vw}
-  #reader{font-size:1.05rem}
-  .prose{font-size:1.075rem}
-  .statement{padding-top:34px}
-}
-@media(max-width:1120px){
-  :root{--side:360px;--pad:22px}
-  header{gap:15px;padding:0 20px}
-  nav{gap:6px}
-  .tools,.bottom{left:18px;right:18px}
-  #legend{gap:12px}
-  .segment button{padding:0 10px}
-  .connection{gap:8px}
-  .connection small{display:none}
-}
-@media(min-width:761px) and (max-width:950px){
-  :root{--side:325px;--pad:19px}
-  #choose>.icon:first-child,#paperTag,.segment span,nav .sep,#legend .icon{display:none}
-  .search{gap:6px}
-  .segment button{width:35px;padding:0}
-  #searchBox{max-width:200px}
-  .brand b{font-size:1.16rem}
-  .brand{gap:5px}
-  header{gap:11px;padding:0 14px}
-  nav{gap:3px}
-  .zoom button{min-width:28px}
-  .zoom .sep{margin:0 2px}
-  #legend{gap:10px}
-  #legend button{font-size:.8375rem}
-}
 @media(max-width:760px){
-  :root{--header:59px;--side:100%;--pad:22px}
-  header{gap:9px;padding:0 13px}
-  .brand{gap:4px}
-  .brand b{font-size:1.085rem}
-  .brand img{width:29px;height:29px}
-  header>.sep{height:18px}
-  #choose{gap:3px;font-size:.88rem}
-  #choose>.icon:first-child,#paperTag,nav .sep,nav .textBtn span,.segment span,#help{display:none}
-  nav{gap:2px}
-  .textBtn{padding:0 5px;min-height:34px}
-  #finished{gap:3px;font-size:.79rem;padding:0 4px}
-  #finished span{display:inline}
-  #finished .icon{height:16px;width:16px}
-  .mainBtn,.outline,.danger{padding:0 12px;font-size:.86rem}
-  #import{min-height:34px;margin-left:4px;font-size:0;gap:0;padding:0 9px}
-  #import .icon{width:16px;height:16px}
-  #shelf{position:fixed;left:12px;right:12px;width:auto;top:56px}
-  .tools,.bottom{left:13px;right:13px;gap:7px}
-  .tools{top:15px}
-  .view{gap:6px}
-  .segment button{padding:0 8px}
-  .floatPanel{height:38px;border-radius:9px}
-  #focus{width:38px}
-  .search{gap:6px;padding:0 10px}
-  .search kbd{display:none}
-  #searchBox{width:min(55%,260px)}
-  .search input{font-size:.875rem}
-  #results{width:min(92vw,365px)}
-  .bottom{bottom:83px;align-items:flex-end}
-  #legend{gap:8px;background:transparent;box-shadow:none}
-  #legend button{font-size:.8125rem;height:24px;gap:4px}
-  #legend .icon{width:15px;height:15px}
-  .zoom{height:35px;padding:2px}
-  .zoom button{min-width:26px;height:27px}
-  .zoom .sep{margin:0}
-  #percent{width:44px;font-size:.81rem}
-  #phonePeek{display:block;position:absolute;background:#fff;bottom:0;left:0;right:0;border-top:1px solid var(--edge);box-shadow:0 -3px 10px #1a2b4807}
-  #phonePeek button{width:100%;padding:0 20px;height:63px;text-align:left;gap:12px}
-  #phonePeek button b{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-right:auto}
-  #phonePeek button>.icon{color:var(--soft)}
-  #detail{position:absolute;inset:0;border:0}
-  .detailNav{height:49px}
-  .statement{padding-top:20px}
   .dlgBody{padding:17px}
   .dlgTop,.dlgBottom,.sourceNav{padding:12px 17px}
   .privacy{font-size:.75rem}
   .dropzone small{font-size:.75rem}
-  #list{padding:73px 15px 136px}
-  #work:has(#list:not([hidden])) .bottom{bottom:78px}
-  #focusNote{top:65px}
-}
-@media(max-width:560px){
-  #work .vertex{width:148px;height:98px;gap:0;padding:0}
-  .vertex .badge{font-size:1rem}
-  .vertex strong{font-size:1.1rem;line-height:1.28;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
-  .vertex .vread .icon{width:15px;height:15px}
 }
 @media(max-width:510px){
-  #legend .icon{display:none}
-  #legend button{color:var(--color);font-weight:600}
   .privacy .icon{display:none}
   .sourceLine{gap:11px;padding-right:14px}
   .sourceLine>span{min-width:32px}
-  .connection small{display:none}
   .sourceView .dlgBottom{gap:8px}
 }
 @media(max-width:375px){
-  .brand b,header>.sep,.privacy{display:none}
+  .privacy{display:none}
   .dlgBottom{gap:8px}
-  #legend{gap:5px}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}

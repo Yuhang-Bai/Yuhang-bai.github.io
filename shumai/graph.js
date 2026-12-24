@@ -1,9 +1,9 @@
 /* Layout: prerequisites first. Keep back-edges for mutually referring results. */
 const AtlasGraph=(()=>{
-  let W=218,H=80;
-  function layout(nodes,compact=false,short=false){
-    W=compact?148:218;H=compact?98:80;
-    const X=compact?169:274,Y=compact?176:short?137:159;
+  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  function layout(nodes,options={}){
+    const {width=1200,height=410,anchor=null,vertical=options===true}=options;
+
     const ids=new Set(nodes.map(n=>n.id)),rows=[],rank=new Map(), queue=[],left=new Set(ids);
     const indeg=new Map(),byId=new Map(nodes.map(n=>[n.id,n]));
     const order=new Map(nodes.map((n,i)=>[n.id,i]));
@@ -27,7 +27,7 @@ const AtlasGraph=(()=>{
       }
     }
     const coords=new Map();
-    const put=(row,r)=>row.forEach((n,j)=>coords.set(n.id,{x:X*(j-(row.length-1)/2),y:Y*r,r}));
+    const put=(row,r)=>row.forEach((n,j)=>coords.set(n.id,{x:j-(row.length-1)/2,r}));
     for(const [i,row] of rows.entries()){row.sort((a,b)=>order.get(a.id)-order.get(b.id));put(row,i)}
     for(let pass=0;pass<4;pass++){
       const reverse=pass%2;
@@ -41,61 +41,98 @@ const AtlasGraph=(()=>{
         row.sort((a,b)=>targets.get(a.id)-targets.get(b.id));put(row,i);
       }
     }
-    // A wide, unconnected collection is more useful as a grid than a single distant row.
-    if(rows.length===1&&nodes.length>4){
-      const cols=Math.ceil(Math.sqrt(nodes.length*0.88));
-      nodes.forEach((n,i)=>coords.set(n.id,{x:(i%cols)*X,y:Math.floor(i/cols)*Y,r:0}));
+    const center=nodes.find(n=>n.id===anchor);
+    let depth=rows.length,span=Math.max(1,...rows.map(row=>row.length));
+    if(center){
+      const parents=new Set(center.deps.map(d=>d.id));
+      const before=nodes.filter(n=>parents.has(n.id)&&n!==center);
+      const after=nodes.filter(n=>!parents.has(n.id)&&n!==center);
+      put(before,0);put([center],1);put(after,2);
+      depth=3;span=Math.max(1,before.length,after.length);
+    }else if(depth===1&&nodes.length>4){
+      depth=Math.ceil(Math.sqrt(nodes.length*(vertical?.65:1.2)));
+      span=Math.ceil(nodes.length/depth);
+      for(let i=0;i<depth;i++)put(nodes.slice(i*span,(i+1)*span),i);
+    }
+    const W=vertical?clamp((width-46)/2,136,207):clamp((width-3*58-60)/4,182,230);
+    const H=vertical?66:height<293?68:76;
+    const along=vertical?clamp((height-H-14)/Math.max(1,depth-1),H+27,121):
+      clamp((Math.min(width*.86,width-78,1280)-W)/Math.max(1,depth-1),W+50,center?424:374);
+    const across=vertical?W+19:clamp((height-H-32)/Math.max(1,Math.max(span,3)-1),H+19,122);
+    for(const c of coords.values()){
+      const lateral=c.x*across,level=c.r*along;
+      c.x=vertical?lateral:level;c.y=vertical?level:lateral;c.w=W;c.h=H;c.vertical=vertical;
+    }
+    if(options.grid){
+      const cols=options.grid,lines=Math.ceil(nodes.length/cols),dx=W+(vertical?18:28),dy=H+20;
+      nodes.forEach((n,i)=>{
+        const row=Math.floor(i/cols),count=Math.min(cols,nodes.length-row*cols);
+        coords.set(n.id,{x:(i%cols-(count-1)/2)*dx,y:(row-(lines-1)/2)*dy,r:row,w:W,h:H,vertical});
+      });
     }
     const edges=[];
     for(const n of nodes)for(const d of n.deps){
       const a=coords.get(d.id),b=coords.get(n.id);
-      if(!a||!b)continue;
+      if(!a||!b||(center&&d.id!==anchor&&n.id!==anchor))continue;
       edges.push({from:d.id,to:n.id,kind:d.type,a,b,where:d.where});
     }
-    return {coords,edges};
-  }
-  function connect(edge,coords){
-    const a=coords.get(edge.from),b=coords.get(edge.to),dx=b.x-a.x,dy=b.y-a.y;
-    const sign=Math.sign(dx)||1;
-    let x=a.x,y=a.y+H/2,tx=b.x,ty=b.y-H/2-3;
-    if(dy<H+15){
-      const dir=dy<0? (a.x<0?-1:1):sign;
-      if(Math.abs(dx)>W+10&&Math.abs(dy)<H+10){
-        x=a.x+W/2*sign;tx=b.x-(W/2+3)*sign;
-        const y1=a.y,y2=b.y,mid=(x+tx)/2;
-        return `M${x} ${y1} C${mid} ${y1} ${mid} ${y2} ${tx} ${y2}`;
+    // Give incoming and outgoing lines separate ports in the same order as their endpoints.
+    const sides=new Map();
+    for(const edge of edges){
+      for(const key of ['a','b']){
+        const end=key+edge[key].r+':'+(key==='a'?edge.from:edge.to);
+        if(!sides.has(end))sides.set(end,[]);
+        sides.get(end).push(edge);
       }
-      const outer=(dir>0?Math.max(a.x,b.x):Math.min(a.x,b.x))+dir*(W/2+80);
-      return `M${a.x+dir*W/2} ${a.y} C${outer} ${a.y} ${outer} ${b.y} ${b.x+dir*(W/2+3)} ${b.y}`;
+    }
+    for(const [side,group] of sides){
+      const start=side[0]==='a',target=start?'b':'a',axis=vertical?'x':'y';
+      const lane=e=>start&&e.b.r-e.a.r>1?e.a[axis]:e[target][axis];
+      group.sort((p,q)=>lane(p)-lane(q)||q[target].r-p[target].r);
+      const gap=Math.min(15,((vertical?W:H)-32)/Math.max(1,group.length-1));
+      group.forEach((e,i)=>e[start?'out':'in']=(i-(group.length-1)/2)*gap);
+    }
+    return {coords,edges,W,H,vertical};
+  }
+  function connect(e,coords){
+    const {a,b}=e,v=a.vertical;
+    const axis=v?'y':'x',cross=v?'x':'y';
+    const d=(v?a.h:a.w)/2,w=(v?a.w:a.h)/2;
+    const xy=(x,y)=>v?y+' '+x:x+' '+y;
+    const x=a[axis]+d,y=a[cross]+e.out,tx=b[axis]-d-3,ty=b[cross]+e.in;
+    const start='M'+xy(x,y),end=xy(tx,ty);
+    if(tx<x+8){
+      const sign=b[cross]>=a[cross]?1:-1;
+      const u=a[cross]+w*sign,t=b[cross]-(w+3)*sign;
+      if(Math.abs(t-u)>10&&Math.abs(b[cross]-a[cross])>w*2+5){
+        return 'M'+xy(a[axis],u)+' C'+xy(a[axis],(u+t)/2)+' '+xy(b[axis],(u+t)/2)+' '+xy(b[axis],t);
+      }
+      const out=Math.min(a[cross],b[cross])-w-78;
+      return 'M'+xy(a[axis],a[cross]-w)+' C'+xy(a[axis],out)+' '+xy(b[axis],out)+' '+xy(b[axis],b[cross]-w-3);
     }
     if(b.r-a.r>1){
-      // Route a spanning edge in a free vertical corridor through intervening layers.
-      const blocked=[...coords.values()].filter(p=>p.y>a.y+H&&p.y<b.y-H);
-      const occupied=t=>blocked.some(p=>Math.abs(p.x-t)<W/2+9);
-      let lane=a.x;
-      if(occupied(lane)){
-        const side=a.x===0?sign:Math.sign(a.x);
-        for(let step=1;step<=blocked.length*5+8;step++){
-          const dist=32*step;
-          if(!occupied(a.x+side*dist)){lane=a.x+side*dist;break}
-          if(!occupied(a.x-side*dist)){lane=a.x-side*dist;break}
+      // Select a corridor that leaves all the intermediate labels clear.
+      const blocked=[];
+      for(const c of coords.values())if(c!==a&&c!==b&&c[axis]+d>=x&&c[axis]-d<=tx)blocked.push(c[cross]);
+      const free=n=>blocked.every(p=>Math.abs(p-n)>w+6);
+      let lane=y;
+      if(!free(lane)){
+        const sign=Math.sign(y-ty)||1;
+        for(let i=1;i<blocked.length*18+16;i++){
+          if(free(y+sign*i*8)){lane=y+sign*i*8;break}
+          if(free(y-sign*i*8)){lane=y-sign*i*8;break}
         }
       }
-      const y1=y+37,y2=ty-37,dir=lane<tx?-1:1;
-      const start=`M${x} ${y} C${x} ${y+23} ${lane} ${y1-18} ${lane} ${y1}`;
-      if(Math.abs(lane-tx)>W/2+40){
-        const dest=tx+dir*(W/2+3),r=Math.min(34,Math.abs(lane-dest)/2);
-        return start+` L${lane} ${b.y-r} Q${lane} ${b.y} ${lane-dir*r} ${b.y} L${dest} ${b.y}`;
-      }
-      return start+` L${lane} ${y2} C${lane} ${y2+21} ${tx} ${ty-20} ${tx} ${ty}`;
+      const turn=Math.min((tx-x)/3,Math.max(34,(b[axis]-a[axis])/(b.r-a.r)-2*d-7));
+      return start+' C'+xy(x+turn*.5,y)+' '+xy(x+turn*.5,lane)+' '+xy(x+turn,lane)+
+        ' L'+xy(tx-turn,lane)+' C'+xy(tx-turn*.5,lane)+' '+xy(tx-turn*.5,ty)+' '+end;
     }
-    x+=sign*Math.min(29,Math.abs(dx)*0.22);
-    tx-=sign*Math.min(29,Math.abs(dx)*0.22);
-    const bend=(ty-y)*0.55;
-    return `M${x} ${y} C${x} ${y+bend} ${tx} ${ty-bend} ${tx} ${ty}`;
+    const bend=(tx-x)*.5;
+    return start+' C'+xy(x+bend,y)+' '+xy(tx-bend,ty)+' '+end;
   }
   function bounds(coords){
     const vs=[...coords.values()];
+    const W=vs[0]?.w||220,H=vs[0]?.h||76;
     if(!vs.length)return {x:0,y:0,w:W,h:H};
     const xs=vs.map(c=>c.x),ys=vs.map(c=>c.y);
     return {x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2,w:Math.max(...xs)-Math.min(...xs)+W,h:Math.max(...ys)-Math.min(...ys)+H};

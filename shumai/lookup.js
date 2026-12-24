@@ -14,28 +14,30 @@ function closeLookup(restore=true){
 }
 function lookupPosition(){
   if(lookup.hidden||mobile())return;
-  const pane=$('#detail').getBoundingClientRect();
   const r=(lookupAnchor?.isConnected?lookupAnchor:$('#dictionary')).getBoundingClientRect();
-  const width=Math.min(393,Math.max(318,pane.x-48));
-  const x=Math.max(14,pane.x-width-16);
+  const width=Math.min(438,innerWidth-36),mid=r.left+r.width/2;
+  const x=Math.max(18,Math.min(innerWidth-width-18,mid-width/2));
   lookup.style.setProperty('--cardW',width+'px');
   lookup.style.setProperty('--cardX',x+'px');
-  const mid=r.top+r.height/2;
-  const top=Math.min(innerHeight-lookup.offsetHeight-18,Math.max(78,mid-68));
-  lookup.style.setProperty('--cardY',Math.max(12,top)+'px');
-  lookup.style.setProperty('--pointerY',Math.max(25,Math.min(lookup.offsetHeight-25,mid-top))+'px');
+  const above=r.top>=innerHeight-r.bottom;
+  const room=above?r.top:innerHeight-r.bottom;
+  lookup.style.setProperty('--cardH',Math.min(565,Math.max(146,room-33))+'px');
+  const y=above?r.top-lookup.offsetHeight-13:r.bottom+13;
+  lookup.style.setProperty('--cardY',Math.max(10,Math.min(innerHeight-lookup.offsetHeight-10,y))+'px');
+  lookup.style.setProperty('--pointerX',Math.max(20,Math.min(width-20,mid-x))+'px');
+  lookup.classList.toggle('below',!above);
 }
 function schedulePosition(){
   cancelAnimationFrame(positionFrame);positionFrame=requestAnimationFrame(lookupPosition);
 }
 window.addEventListener('resize',schedulePosition);
 new ResizeObserver(schedulePosition).observe(lookup);
-$('#reader').addEventListener('scroll',()=>{
+$('#reading').addEventListener('scroll',()=>{
   if(lookup.hidden||lookupAnchor===$('#dictionary'))return;
-  const pane=$('#reader').getBoundingClientRect(),pos=lookupAnchor?.getBoundingClientRect();
+  const pane=readingScroll().getBoundingClientRect(),pos=lookupAnchor?.getBoundingClientRect();
   if(!pos||pos.bottom<pane.top||pos.top>pane.bottom)closeLookup(false);
   else schedulePosition();
-});
+},true);
 function startLookup(anchor,frame){
   const same=lookupAnchor===anchor&&!lookup.hidden;
   closeLookup(false);hidePeek();closePopups();
@@ -43,7 +45,7 @@ function startLookup(anchor,frame){
   lookupAnchor=anchor;anchor.setAttribute('aria-expanded','true');
   lookup.hidden=false;
   openFrame(frame);
-  reveal(lookup,mobile()?24:12,mobile()?'Y':'X');
+  reveal(lookup,mobile()?20:6);
 }
 function openFrame(frame){
   if(lookupFrames.length)lookupFrames.at(-1).top=$('.lookupBody',lookup)?.scrollTop||0;
@@ -74,7 +76,7 @@ function information(id){
   return Glossary.get(id);
 }
 function noteHTML(body,own){
-  return body.split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+\$|\\\(.+?\\\))/g).map((piece,i)=>{
+  return Paper.display(body).replace(/\\\[([\s\S]+?)\\\]/g,(_,s)=>'$$'+s+'$$').split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+\$|\\\(.+?\\\))/g).map((piece,i)=>{
     if(i%2===0)return termsHTML(piece,own);
     const block=piece.startsWith('$$');
     const start=piece.startsWith('$')&&!block?1:2;
@@ -98,11 +100,25 @@ function renderFrame(dir=1){
       $('.vertex[data-go="'+id+'"]')?.classList.add('lookupTarget');
       title='本文 · '+Paper.titleOf(n);
     }
-    body=`<h2>${inText(one.title)}</h2>${surface&&surface!==one.title?'<p class="englishTerm">'+esc(surface)+'</p>':''}
-      <div class="prose">${n?partsHTML(n.bodyParts,n.id)||'<span class="muted">此节点只有标题，可查看原文。</span>':noteHTML(one.body,id)}</div>`;
-    if(n)footer=`<button class="lookupAction" data-go="${n.id}">${ico('network')}打开节点</button><button data-lu="source">${ico('paper')}定位原文</button>`;
-    else if(one.origin==='mine')footer=`<button data-lu="change">${ico('pen')}编辑释义</button><button data-lu="delete">${ico('trash')}移除</button>`;
-    else footer=`<button data-lu="personal">${ico('pen')}补充我的释义</button>`;
+    const aid=Glossary.explain(id);
+    const personal=one.origin==='mine'?id:aid?.origin==='mine'?aid.id:null;
+    const intro=aid?.body?noteHTML(aid.body,id):'';
+    const formatted=n?partsHTML(n.bodyParts,n.id,true):noteHTML(one.body,id);
+    // Explanations are reading views. Only the explicit original-file control shows TeX.
+    body=`<h2>${inText(one.title)}</h2>${surface&&surface!==one.title?'<p class="englishTerm">'+esc(surface)+'</p>':''}`;
+    if(intro){
+      if(n)body+=`<div class="explainLabel">${personal?'我的释义':'通用解释'}</div>`;
+      body+=`<div class="prose brief">${intro}</div>`;
+    }
+    if(!intro||n||formatted){
+      const content=formatted||'<span class="muted">这条定义只有标题，可以补充自己的解释。</span>';
+      if(intro)body+=`<details class="formal"><summary>${ico('down')}${n?'本文定义':'数学定义'}</summary><div class="prose">${content}</div></details>`;
+      else body+=`<div class="prose">${content}</div>`;
+    }
+    if(n)footer=`<button class="lookupAction" data-go="${n.id}">${ico('network')}打开节点</button>`;
+    if(personal){
+      footer+=`<button data-lu="change" data-personal="${personal}">${ico('pen')}编辑</button><button data-lu="delete" data-personal="${personal}">移除</button>`;
+    }else if(!n||n.kind==='def')footer+=`<button data-lu="personal">${ico('pen')}补充释义</button>`;
     footer+=`<button class="returnText" data-lu="close">回到正文</button>`;
   }else if(ids){
     body=ids.map(information).filter(Boolean).map(rowFor).join('');
@@ -145,7 +161,6 @@ function renderFrame(dir=1){
       let note='';
       if(!term||!body)note='请填写名词和释义。';
       if(term.includes('$')||term.includes('\n'))note='名词请用普通文字，公式可以写在释义里。';
-      if(Glossary.byName(term).some(id=>id.startsWith('n')))note='本文已有此定义。可在节点详情中打开原文进行修改。';
       if((article.glossary||[]).some((t,i)=>i!==edit&&t.term.toLowerCase()===term.toLowerCase()))note='已保存过该词，请直接编辑它。';
       if(note){error.textContent=note;error.hidden=false;return}
       article.glossary??=[];
@@ -158,18 +173,17 @@ function renderFrame(dir=1){
   $('.lookupBody').scrollTop=frame.top||0;
 }
 function refreshGlossary(){
-  const y=$('#reader').scrollTop,proofOpen=$('#proof')?.open;
+  const y=readingScroll().scrollTop,proofOpen=$('#proof')?.open;
   closeLookup(false);Glossary.rebuild(nodes,article.glossary);
   renderReader(proofOpen);
-  $('#reader').scrollTop=y;remember();
+  readingScroll().scrollTop=y;remember();
 }
 lookup.addEventListener('click',e=>{
   const btn=e.target.closest('[data-lu]');if(!btn)return;
-  const frame=lookupFrames.at(-1),id=frame.ids?.[0];
+  const frame=lookupFrames.at(-1),id=btn.dataset.personal||frame.ids?.[0];
   switch(btn.dataset.lu){
     case 'back':lookupBack();break;
     case 'close':closeLookup();break;
-    case 'source':visit(id);showSource(active().line);break;
     case 'add':openFrame({edit:-1,term:frame.search||''});break;
     case 'personal':openFrame({edit:-1,term:information(id).title});break;
     case 'change':openFrame({edit:Number(id.slice(1))});break;
@@ -205,7 +219,7 @@ function checkSelection(){
 }
 $('#reader').addEventListener('pointerup',()=>requestAnimationFrame(checkSelection));
 $('#reader').addEventListener('keyup',checkSelection);
-$('#reader').addEventListener('scroll',()=>selectionTool.hidden=true);
+$('#reading').addEventListener('scroll',()=>selectionTool.hidden=true,true);
 selectionTool.onpointerdown=e=>e.preventDefault();
 selectionTool.onclick=()=>{
   const ids=Glossary.byName(selectedPhrase);getSelection().removeAllRanges();

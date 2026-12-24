@@ -77,6 +77,26 @@ const Glossary=(()=>{
     ['拟阵|matroid','在有限情形，拟阵由基集 $E$ 和独立集族组成。空集独立，独立集的子集独立，且两个独立集 $I,J$ 满足 $|I|<|J|$ 时，存在 $e\\in J\\setminus I$ 使 $I\\cup\\{e\\}$ 独立。'],
     ['极值数|extremal number|Turán number','固定图 $H$，$\\mathrm{ex}(n,H)$ 表示不含 $H$ 作为子图的 $n$ 阶简单图所能具有的最大边数。']
   ];
+  // Informal reading aids are distinct from the author's own statement.
+  const explanations={
+    '紧致集':'想象用许多开集把这个集合盖住。无论给出怎样的开覆盖，总能从中挑出有限个，仍然盖住整个集合。这就是“存在有限子覆盖”。在实数轴上，闭区间 $[0,1]$ 是紧致集，开区间 $(0,1)$ 则不是。',
+    '开覆盖':'把一族开集想成一张张可以重叠的薄纸。只要集合里的每个点都被至少一张纸盖住，这族开集就构成一个开覆盖。纸可以伸到集合外面。',
+    '有限子覆盖':'从原来给定的覆盖里只挑有限多个集合，它们仍能把目标集合全部盖住。这些挑出的集合就构成有限子覆盖。',
+    '开集':'在度量空间中，站在开集的任意一点，都能向周围走一小段而不离开这个集合。也就是说，每一点周围都容得下一个半径为正的开球。',
+    '连续函数':'在某一点，无论你希望输出的误差多小，都能把输入限制在那一点附近，使输出误差不超过要求。函数在定义域的每一点都满足这个条件，就称它连续。',
+    '上确界':'先找出集合的所有上界，其中最小的一个就是上确界。它不一定在集合中，例如开区间 $(0,1)$ 的上确界是 $1$，但没有最大元。',
+    '下确界':'所有下界中最大的一个。例如开区间 $(0,1)$ 的下确界是 $0$，而 $0$ 本身不在这个区间里。',
+    '最大值':'函数在某个输入处确实能取到的最大输出。只有一个上界还不够。例如 $f(x)=x$ 在 $(0,1)$ 上可以无限接近 $1$，却没有最大值。',
+    '最小值':'函数在某个输入处实际取到的最小输出。例如 $f(x)=x^2$ 在实数轴上的最小值是 $0$，在 $x=0$ 时取到。',
+    '闭区间':'实数轴上两点之间的全部数，连同两个端点。例如 $[0,1]$ 同时包含 $0$ 和 $1$。',
+    '开区间':'实数轴上严格位于两个端点之间的所有数。例如 $(0,1)$ 不含 $0$ 和 $1$。',
+    '度量空间':'一个配有距离函数的集合。距离对称且非负，只有同一点到自身的距离是零，经由第三点绕行也不会比直接距离更短。',
+    '特征值':'有些非零向量经过线性变换，结果仍是它自己的倍数，这个倍数就是相应的特征值。',
+    '凸集':'在集合里任选两点，用直线段连起来。只要整条线段始终留在集合里，这个集合就是凸集。实心圆盘是凸集，圆周不是。',
+    '二分图':'可以把顶点分成两组，让每条边都连接不同组的顶点。例如把学生放在一组、课程放在另一组，用边表示选课关系。',
+    '独立集':'在图论里，选出一些顶点，使其中任意两个都没有边直接相连，这些顶点就组成了一个独立集。',
+    '匹配':'在图中挑选一些边，每个顶点最多被用到一次。比如每个人只能与一位搭档配对，选出的配对就是一个匹配。'
+  };
   const norm=s=>s.trim().replace(/\s+/g,' ').toLowerCase();
   const plural=typeof module==='undefined'?Paper.plural:require('./parser.js').plural;
   const index=new Map(),lookup=new Map();
@@ -119,8 +139,24 @@ const Glossary=(()=>{
     if(at<text.length)parts.push({value:text.slice(at)});
     return parts;
   }
+  function explain(id){
+    const item=index.get(id);if(!item)return null;
+    if(item.origin==='mine')return null;
+    const names=new Set(item.names.map(norm));
+    let general=null;
+    for(const other of index.values()){
+      if(other.id===id||!other.names.some(v=>names.has(norm(v))))continue;
+      if(other.origin==='mine')return other;
+      if(other.origin==='basic')general=other;
+    }
+    const base=item.origin==='basic'?item:general;
+    if(!base)return null;
+    const body=explanations[base.title];
+    if(!body&&item.origin==='basic')return null;
+    return {origin:'basic',body:body||base.body};
+  }
   function byName(text){return lookup.get(norm(text))||[]}
   function list(){return [...index.values()].reverse()}
-  return {rebuild,scan,byName,list,get:id=>index.get(id)};
+  return {rebuild,scan,byName,list,explain,get:id=>index.get(id)};
 })();
 if(typeof module!=='undefined')module.exports=Glossary;

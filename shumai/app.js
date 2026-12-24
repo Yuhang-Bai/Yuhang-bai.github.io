@@ -65,7 +65,7 @@ function reindex(){
   byId=new Map(nodes.map(n=>[n.id,n]));
   Glossary.rebuild(nodes,article.glossary||[]);
 }
-function loadArticle(record,data,openReader=!mobile()){
+function loadArticle(record,data,openReader=true){
   const parsedData=data||Paper.parse(record.text,record.title);
   if(!parsedData.nodes.length)throw Error('没有找到节点。请检查标题、编号或 LaTeX 环境。');
   closeLookup(false);parsed=parsedData;article=record;
@@ -74,9 +74,8 @@ function loadArticle(record,data,openReader=!mobile()){
   current=byId.has(article.selected)?article.selected:(nodes.find(n=>n.kind==='thm')||nodes[0]).id;
   setMacros(parsed.macros);
   trail=[{id:current,y:0}];index=0;focusOnly=false;hiddenKinds.clear();relationTab='deps';
-  mode='graph';closePopups();clearSearch();$('#detail').hidden=!openReader;
+  mode='graph';automatic=true;nearPage={deps:0,used:0};setExpanded(false);closePopups();clearSearch();$('#detail').hidden=!openReader;
   updateHead();setView();renderReader();
-  if(view.z<0.47)locateCurrent();
   return remember();
 }
 function updateHead(){
@@ -104,7 +103,7 @@ function visit(id,source='link'){
 }
 function savePlace(){
   if(!trail[index]||$('#detail').hidden)return;
-  trail[index].y=$('#reader').scrollTop;
+  trail[index].y=readingScroll().scrollTop;
   trail[index].proofOpen=$('#proof')?.open;
 }
 function navigate(id,source){
@@ -116,19 +115,19 @@ function navigate(id,source){
   $('#detail').hidden=false;
   if(id!==prior){
     relationTab='deps';renderReader(trail[index].proofOpen);
-    $('#reader').scrollTop=trail[index].y;
+    readingScroll().scrollTop=trail[index].y;
   }
-  if(wasHidden)reveal($('#detail'),20,'X');
+  if(wasHidden)reveal($('#detail'),14);
   else if(id!==prior)reveal($('#reader'),source==='history'?-7:7);
-  if(focusOnly||unhidden)drawGraph();
+  if((mode==='graph'&&(focusOnly||!layout?.coords.has(id)))||unhidden)drawGraph();
   else if(mode==='list'){
     $('#list [aria-current="true"]')?.setAttribute('aria-current','false');
     $('#list [data-go="'+current+'"]')?.setAttribute('aria-current','true');
-    updatePhone();
+    updatePhone();updatePager();
   }else highlight();
   if(mode==='list'){
     const row=$('#list [aria-current="true"]');if(row)row.scrollIntoView({block:'nearest'});
-  }else if(source!=='node'||wasHidden)locateCurrent();
+  }else if(source!=='node'||wasHidden||view.z<.85)locateCurrent();
   remember();
 }
 function move(step){
@@ -139,7 +138,7 @@ function move(step){
 $('#back').onclick=()=>move(-1);$('#forward').onclick=()=>move(1);
 function closeReader(){
   savePlace();closeLookup(false);$('#detail').hidden=true;hidePeek();
-  updatePhone();if(!mobile())fit();
+  setExpanded(false);updatePhone();
 }
 $('#close').onclick=closeReader;
 function updatePhone(){
@@ -153,7 +152,7 @@ function readButton(){
   $('#read').setAttribute('aria-pressed',read);
   $('#progress').max=nodes.length||1;
   $('#progress').value=article.read.length;
-  $('#progressLabel').textContent=`已读 ${article.read.length} / ${nodes.length} 个节点`;
+  $('#progressLabel').textContent=`已读 ${article.read.length} / ${nodes.length}`;
   $('#progressPct').textContent=`${Math.round(100*article.read.length/(nodes.length||1))}%`;
 }
 function renderReader(proofOpen){
@@ -164,15 +163,16 @@ function renderReader(proofOpen){
   $('#forward').title=index<trail.length-1?'前往 '+keyTitle(byId.get(trail[index+1].id)):'没有下一节点';
   const reader=$('#reader');
   const missing=n.missing.filter(t=>!/^(?:eq|fig|sec|tab|app|alg|chapter)[:_-]/i.test(t));
+  $('#navLabel').innerHTML=badge(n,'tinted');
+  $('#nodeTitle').innerHTML=inText(n.name||n.hint||Paper.titleOf(n));
+  $('#nodeTitle').classList.toggle('longTitle',wordLength(keyTitle(n))>6);
+  $('#nodeTitle').title=simpleMath(keyTitle(n));typeset($('#nodeTitle'));
   reader.innerHTML=`<div class="statement">
-    <div class="nodeTop">${badge(n,'tinted')}<button id="read" aria-pressed="false"></button></div>
-    <h1>${inText(n.name||Paper.titleOf(n))}</h1>
     <div class="prose mainText">${partsHTML(n.bodyParts)||'<span class="muted">正文为空，可在原文中补充。</span>'}</div>
     ${n.proof?`<details id="proof" ${proofOpen?'open':''}><summary>${ico('down')}证明</summary><div class="prose proofText"></div></details>`:''}
     ${missing.length?`<div class="warning">未定位的引用 · ${esc(missing.join('、'))}</div>`:''}
-    <button class="lineLink" id="jumpSource" title="在原文中定位">${ico('paper')}<span>${esc(n.section?n.section.replace(/^(\d+)(\s+)/,'§ $1 '):'查看原文')}</span>· ${n.page?'第 '+n.page+' 页':'第 '+n.line+' 行'}</button>
-    </div>
-    <div id="relations"><div class="tabs"><button data-tab="deps">前置知识 <span>${n.deps.length}</span></button><button data-tab="used">被引用 <span>${n.used.length}</span></button></div><div id="connections"></div></div>`;
+    </div>`;
+  $('#relations').innerHTML=`<div class="tabs"><button data-tab="deps">前置知识 <span>${n.deps.length}</span></button><button data-tab="used">被引用 <span>${n.used.length}</span></button></div><div id="connections"></div>`;
   typeset(reader);readButton();
   const proof=$('#proof');
   if(proof){
@@ -188,7 +188,7 @@ function renderReader(proofOpen){
     if(proof.open)fillProof();
   }
   if(n.deps.length===0&&n.used.length)relationTab='used';
-  renderRelations();reader.scrollTop=0;
+  renderRelations();readingScroll().scrollTop=0;
   $('#read').onclick=()=>{
     if(isRead(current))article.read=article.read.filter(id=>id!==current);
     else article.read.push(current);
@@ -196,7 +196,6 @@ function renderReader(proofOpen){
     if(mode==='list')renderList();
     notify(`已读 ${article.read.length} / ${nodes.length} 个节点`);
   };
-  $('#jumpSource').onclick=()=>showSource(n.line);
   for(const b of $$('[data-tab]'))b.onclick=()=>{relationTab=b.dataset.tab;renderRelations()};
   updatePhone();
 }
@@ -204,10 +203,10 @@ function renderRelations(){
   for(const b of $$('[data-tab]'))b.setAttribute('aria-pressed',b.dataset.tab===relationTab);
   const edges=active()[relationTab];
   const box=$('#connections');
-  box.innerHTML=edges.map(e=>{
+  box.scrollTop=0;box.innerHTML=edges.map(e=>{
     const n=byId.get(e.id);
     const reason=e.type==='term'?'术语匹配':e.type==='manual'?'手动添加':e.where==='proof'?'证明引用':'正文引用';
-    return `<button class="connection" data-go="${n.id}" title="${reason} ${esc(e.surface)}">${badge(n)}<span class="connName">${inText(keyTitle(n))}</span><small>${reason}</small>${ico('right')}</button>`;
+    return `<button class="connection" data-go="${n.id}" title="${reason}">${badge(n)}<span class="connName">${inText(keyTitle(n))}</span><small>${reason}</small>${ico('right')}</button>`;
   }).join('')||`<p class="muted">${relationTab==='deps'?'没有识别到前置节点。':'没有识别到其他节点引用此项。'}</p>`;
   typeset(box);
 }
@@ -215,25 +214,34 @@ let peekTimer;
 function hidePeek(){clearTimeout(peekTimer);$('#peek').hidden=true}
 function showPeek(target){
   hidePeek();
-  if(mobile()||$('#dialog').open)return;
+  if(mobile()||$('#dialog').open||!$('#lookup').hidden)return;
   const n=byId.get(target.dataset.go);
   if(!n)return;
   peekTimer=setTimeout(()=>{
-    if(!target.isConnected)return;
+    if(!target.isConnected||!$('#lookup').hidden)return;
     const el=$('#peek'),r=target.getBoundingClientRect();
-    const short=n.statement.length>165?n.statement.slice(0,162)+'…':n.statement;
-    el.innerHTML=`<div>${badge(n)} <strong>${inText(n.name)}</strong></div><p>${inText(short)}</p>`;
+    let short='',used=0;
+    for(const part of n.bodyParts){
+      if(used+part.value.length>168){
+        short+=part.math?'…':textRun(part.value.slice(0,Math.max(0,164-used)))+'…';
+        break;
+      }
+      used+=part.value.length;
+      short+=part.math?mathMarkup(part.value):textRun(part.value);
+    }
+    el.innerHTML=`<div>${badge(n)} <strong>${inText(n.name)}</strong></div><p>${short}</p>`;
     typeset(el);el.hidden=false;
     el.style.left=Math.max(10,Math.min(r.x-12,innerWidth-el.offsetWidth-16))+'px';
     el.style.top=(r.top>el.offsetHeight+15?r.top-el.offsetHeight-9:Math.min(innerHeight-el.offsetHeight-10,r.bottom+9))+'px';
   },330);
 }
 document.addEventListener('pointerover',e=>{
-  const t=e.target.closest('#reader [data-go]');
+  const t=e.target.closest('#reader [data-go],#connections [data-go],.vertex');
+  if(t?.classList.contains('vertex')&&(drag||e.pointerType!=='mouse'||(view.z>=.87&&!t.querySelector('.longNode'))))return;
   if(t&&!t.contains(e.relatedTarget))showPeek(t);
 });
 document.addEventListener('pointerout',e=>{
-  const t=e.target.closest('#reader [data-go]');
+  const t=e.target.closest('#reader [data-go],#connections [data-go],.vertex');
   if(t&&!t.contains(e.relatedTarget))hidePeek();
 });
 $('#reader').onscroll=hidePeek;
@@ -249,11 +257,17 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(!$('#shelf').hidden||!$('#results').hidden||document.activeElement===$('#search')){
       closePopups();clearSearch();$('#search').blur();
-    }else if(!$('#detail').hidden)closeReader();
+    }else if($('main').classList.contains('expanded'))setExpanded(false);
+    else if(!$('#detail').hidden)closeReader();
     return;
   }
   if(e.target.matches('input,textarea'))return;
-  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();$('#search').focus()}
+  if(e.defaultPrevented||e.isComposing)return;
+  if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&['ArrowLeft','ArrowRight'].includes(e.key)){
+    if(!getSelection()?.isCollapsed||e.target.closest('.math,#lookup'))return;
+    e.preventDefault();stepNode(e.key==='ArrowLeft'?-1:1);return;
+  }
+  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();setExpanded(false);$('#search').focus()}
   if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}
 });
 $('#edit').onclick=()=>editNode();
