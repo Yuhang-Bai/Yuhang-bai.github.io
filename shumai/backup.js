@@ -28,10 +28,10 @@ const Backups=(()=>{
     const list=papers(),count=list.length;
     const description=count?'共 '+count+' 篇文章，已读完 '+list.filter(p=>p.done).length+' 篇':'还没有导入文章。示例不计入备份。';
     openDialog('备份与恢复',`<div class="dlgBody backupBody">
-      <div class="localSummary"><span>${ico('archive')}</span><div><strong>本机论文库</strong>
+      <div class="localSummary"><span>${ico('archive')}</span><div><strong>${cloud?'GitHub 私人论文库':'本机论文库'}</strong>
         <p>${description}</p></div></div>
       ${dbWarned?'<p class="warning" role="alert">浏览器无法可靠保存更改，请先导出备份。检查剩余空间和网站存储权限后再试。</p>':''}
-      <p>文章和进度保存在当前浏览器。换设备或清除网站数据前，请先导出备份。</p>
+      <p>${cloud?'备份包含当前书架中的文章及尚未同步的更改。导入的新文章会同步到私有仓库。':'文章和进度保存在当前浏览器。换设备或清除网站数据前，请先导出备份。'}</p>
       <div class="backupActions">
         <button id="allBackup" class="${count?'mainBtn':'outline'}" ${count?'':'disabled'}>${ico('download')}导出整库备份</button>
         <button id="restoreFile" class="${count?'outline':'mainBtn'}">${ico('upload')}导入备份</button>
@@ -39,7 +39,7 @@ const Backups=(()=>{
       </div>
       <p id="backupNote" class="hint" role="status">支持旧版数脉的整库和单篇 JSON。备份包含正文、进度、校对和个人释义，原始 PDF 请单独保存。</p>
       <p id="backupError" class="error" role="alert" hidden></p>
-    </div><div class="dlgBottom"><span class="privacy">${ico('lock')}仅在本机处理</span><button class="outline" data-cancel>关闭</button></div>`,'backupPanel');
+    </div><div class="dlgBottom"><span class="privacy">${ico('lock')}${cloud?'GitHub 私有仓库':'仅在本机处理'}</span><button class="outline" data-cancel>关闭</button></div>`,'backupPanel');
     $('#allBackup').onclick=exportAll;
     const picker=$('#backupFile'),button=$('#restoreFile'),error=$('#backupError');
     button.onclick=()=>{picker.value='';picker.click()};
@@ -102,10 +102,10 @@ const Backups=(()=>{
   function preview(source){
     const {items,duplicate,invalid}=prepare(source);
     const info=[items.length+' 篇可导入',duplicate?'已跳过 '+duplicate+' 篇重复文章':'',invalid?invalid+' 篇无法识别':''].filter(Boolean).join(' · ');
-    const hint=items.some(v=>v.copy)?'正文相同但记录不同的文章会另存副本，原文章保留。':'仅添加所选文章，保留本机已有内容。';
+    const hint=items.some(v=>v.copy)?'正文相同但记录不同的文章会另存副本，原文章保留。':cloud?'仅添加所选文章，已有记录保留。导入后会同步到私有仓库。':'仅添加所选文章，保留本机已有内容。';
     openDialog('导入备份',`<div class="dlgBody backupBody">
       <strong>${info}</strong>
-      <p class="hint">${items.length?hint:invalid?'请检查备份文件是否完整。':'备份里的记录已全部保存在本机。'}</p>
+      <p class="hint">${items.length?hint:invalid?'请检查备份文件是否完整。':'这些记录都已在当前书架中。'}</p>
       ${items.length?`<div class="restoreList">${items.map(({paper:p,copy},i)=>`
         <label><input type="checkbox" value="${i}" checked><span><b>${esc(p.title)}</b>
         <small>${p.done?'已读完 · ':''}已读 ${p.read.length} / ${p.total} 个节点${copy?' · 另存副本':''}</small></span></label>`).join('')}</div>`:''}
@@ -133,7 +133,7 @@ const Backups=(()=>{
       modal.addEventListener('cancel',preventClose);
       // add() never overwrites an existing record. Publish the result to the
       // in-memory shelf only after the complete IndexedDB transaction succeeds.
-      const saved=await writePapers(store=>{for(const p of selected)store.add(p)});
+      const saved=cloud?await cloud.insert(selected):await writePapers(store=>{for(const p of selected)store.add(p)});
       modal.removeEventListener('cancel',preventClose);
       if(!saved){
         for(const control of controls)control.disabled=false;
@@ -145,7 +145,7 @@ const Backups=(()=>{
       if(confirm.isConnected)modal.close();
       try{loadArticle(latest,null,true,false)}
       catch{notify('文章已保存，请点击文章标题选择其他文章。');return}
-      notify('已将 '+selected.length+' 篇文章导入本机论文库');
+      notify('已将 '+selected.length+' 篇文章导入'+(cloud?'私人论文库，等待同步':'本机论文库'));
     };
   }
   function init(){

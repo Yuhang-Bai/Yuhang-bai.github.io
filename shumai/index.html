@@ -2,36 +2,42 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="在浏览器中解析 LaTeX、PDF 和数学文章，逐层查阅定理与定义。论文和进度保存在本机，支持 JSON 备份和迁移。">
+<meta name="description" content="在浏览器中解析 LaTeX、PDF 和数学文章，逐层查阅定理与定义。支持本机阅读、GitHub 私有仓库同步和 JSON 备份。">
 <meta name="referrer" content="no-referrer">
 <title>数脉 · 数学论文阅读器</title>
-<link rel="icon" href="mark.svg?v=7.1" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=7.1">
-<link rel="stylesheet" href="dialogs.css?v=7.1">
-<link rel="stylesheet" href="reader.css?v=7.1">
-<link rel="stylesheet" href="backup.css?v=7.1">
-<script src="appearance.js?v=7.1"></script>
-<script src="math-config.js?v=7.1"></script>
+<link rel="icon" href="mark.svg?v=8.0" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=8.0">
+<link rel="stylesheet" href="dialogs.css?v=8.0">
+<link rel="stylesheet" href="reader.css?v=8.0">
+<link rel="stylesheet" href="backup.css?v=8.0">
+<link rel="stylesheet" href="github.css?v=8.0">
+<script src="appearance.js?v=8.0"></script>
+<script src="math-config.js?v=8.0"></script>
 <script async src="vendor/tex-svg.js"></script>
-<script defer src="example.js?v=7.1"></script>
-<script defer src="parser.js?v=7.1"></script>
-<script defer src="glossary.js?v=7.1"></script>
-<script defer src="graph.js?v=7.1"></script>
-<script defer src="pdf.js?v=7.1"></script>
-<script defer src="ui.js?v=7.1"></script>
-<script defer src="backup.js?v=7.1"></script>
-<script defer src="app.js?v=7.1"></script>
-<script defer src="view.js?v=7.1"></script>
-<script defer src="split.js?v=7.1"></script>
-<script defer src="lookup.js?v=7.1"></script>
-<script defer src="documents.js?v=7.1"></script>
+<script defer src="example.js?v=8.0"></script>
+<script defer src="parser.js?v=8.0"></script>
+<script defer src="glossary.js?v=8.0"></script>
+<script defer src="graph.js?v=8.0"></script>
+<script defer src="pdf.js?v=8.0"></script>
+<script defer src="ui.js?v=8.0"></script>
+<script defer src="backup.js?v=8.0"></script>
+<script defer src="github-store.js?v=8.0"></script>
+<script defer src="github-cache.js?v=8.0"></script>
+<script defer src="github-merge.js?v=8.0"></script>
+<script defer src="github-sync.js?v=8.0"></script>
+<script defer src="github-account.js?v=8.0"></script>
+<script defer src="app.js?v=8.0"></script>
+<script defer src="view.js?v=8.0"></script>
+<script defer src="split.js?v=8.0"></script>
+<script defer src="lookup.js?v=8.0"></script>
+<script defer src="documents.js?v=8.0"></script>
 </head>
 <body>
 <header>
-  <div class="brand"><img src="mark.svg?v=7.1" width="35" height="35" alt=""><b>数脉</b></div>
+  <div class="brand"><img src="mark.svg?v=8.0" width="35" height="35" alt=""><b>数脉</b></div>
   <span class="sep"></span>
   <div class="paper-control">
     <button id="choose" aria-haspopup="true" aria-expanded="false"><i data-icon="paper"></i><strong id="paperTitle"></strong><small id="paperTag">示例</small><i data-icon="down"></i></button>
@@ -41,6 +47,7 @@
     <div id="progressFoot" title="已读节点"><span id="progressLabel"></span><progress id="progress" max="1" value="0" aria-label="已读节点"></progress><span id="progressPct"></span></div>
     <button id="finished" class="textBtn" aria-pressed="false" title="标记整篇文章已读完"></button>
     <span class="sep"></span>
+    <button id="cloudBtn" class="textBtn" title="GitHub 登录与云同步" aria-label="使用 GitHub 登录" aria-haspopup="dialog" disabled><i data-icon="cloud"></i><span>使用 GitHub 登录</span></button>
     <button id="backupBtn" class="textBtn" title="本机论文库 · 备份与恢复" aria-label="备份与恢复" aria-haspopup="dialog" disabled><i data-icon="archive"></i><span>备份与恢复</span></button>
     <button id="appearance" class="ico" title="切换外观" aria-label="切换外观"></button>
     <button id="help" class="ico" aria-label="使用帮助" title="使用帮助"><i data-icon="help"></i></button>

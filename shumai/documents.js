@@ -5,21 +5,22 @@ function toggleShelf(){
   if(!el.hidden){closePopups();return}
   closePopups();el.hidden=false;$('#choose').setAttribute('aria-expanded','true');
   const saved=[...catalog.values()].sort((a,b)=>b.time-a.time);
-  el.innerHTML=`<div class="popupCaption">我的文章<span><button id="shelfBackup" class="plainLink">${ico('archive')}备份与恢复</button></span></div><div class="paperList">${saved.map((p,i)=>`
+  el.innerHTML=`<div class="popupCaption">${cloud?'云端文章':'我的文章'}<span><button id="shelfBackup" class="plainLink">${ico('archive')}备份与恢复</button></span></div><div class="paperList">${saved.map((p,i)=>`
     <div class="paperEntry ${p.id===article.id?'chosen':''}"><button data-open="${i}">${ico(p.done?'checked':'paper')}<span><b>${esc(p.title)}</b><small>${p.id==='demo'?'示例 · ':''}${p.done?'已读完':'阅读中'} · 已读 ${p.read.length} / ${p.total} 个节点</small></span></button>
     ${p.id!=='demo'?`<button class="ico" data-remove="${i}" aria-label="移除文章" title="移除文章">${ico('trash')}</button>`:''}</div>`).join('')}</div>
     <div class="paperOptions"><button id="export">${ico('download')}导出文章和进度</button><button class="ico" id="menuHelp" aria-label="使用帮助">${ico('help')}</button><button id="addPaper">${ico('plus')}导入文章</button></div>`;
   for(const btn of $$('[data-open]',el))btn.onclick=()=>{closePopups();const target=saved[+btn.dataset.open];if(target!==article)loadArticle(target)};
   for(const btn of $$('[data-remove]',el))btn.onclick=()=>{
     const p=saved[+btn.dataset.remove];
-    openDialog('移除文章',`<div class="dlgBody">确定从本浏览器移除《${esc(p.title)}》和它的阅读进度吗？原始文件将保留。</div><div class="dlgBottom"><button data-cancel class="outline">取消</button><button id="remove" class="danger">移除文章</button></div>`);
+    openDialog('移除文章',`<div class="dlgBody">确定从${cloud?'云端及所有同步设备':'本浏览器'}移除《${esc(p.title)}》和它的阅读进度吗？${cloud?'GitHub 提交历史会保留旧版本，本机独立书架不受影响。':'原始文件将保留。'}</div><div class="dlgBottom"><button data-cancel class="outline">取消</button><button id="remove" class="danger">移除文章</button></div>`);
     $('#remove').onclick=async e=>{
       const button=e.currentTarget;
       button.disabled=true;
-      if(database&&!await writePapers(store=>store.delete(p.id))){
+      const removed=cloud?await cloud.remove(p.id):!database||await writePapers(store=>store.delete(p.id));
+      if(!removed){
         button.disabled=false;button.textContent='重试移除';return;
       }
-      try{localStorage.removeItem(progressKey(p.id))}catch{}
+      if(!cloud)try{localStorage.removeItem(progressKey(p.id))}catch{}
       catalog.delete(p.id);if(button.isConnected)modal.close();
       if(p===article)loadArticle(catalog.get('demo'));
     };
@@ -45,7 +46,7 @@ function showHelp(){
     <h3>阅读记录</h3>
     <p>标记单个节点已读，或用页面顶部的开关标记整篇读完。两种记录互相独立。点击文章标题可切换文章、移除记录或导出单篇备份。</p>
     <h3>在另一台设备上继续阅读</h3>
-    <p>论文、进度、校对和个人释义仅保存在当前浏览器。点击「备份与恢复」，选择「导出整库备份」。在新设备上打开数脉，选择「导入备份」，勾选要恢复的文章。旧版数脉导出的 JSON 也可以使用。</p>
+    <p>点击云朵图标登录 GitHub 后，私人论文库会自动同步文章、进度、校对和个人释义。未登录时使用独立的本机书架。登录后可在账号面板中选择要导入的本机文章。点击「备份与恢复」，选择「导出整库备份」。在新设备上打开数脉，选择「导入备份」，勾选要恢复的文章。旧版数脉导出的 JSON 也可以使用。</p>
     <p>清除网站数据、退出无痕浏览或更换浏览器前请先备份。备份包含论文文字，请妥善保管。原始 PDF 需单独保存。</p>
     <p class="credits">公式排版使用 <a href="vendor/MATHJAX-LICENSE.txt" target="_blank" rel="noopener">MathJax</a>，PDF 阅读使用 <a href="vendor/PDFJS-LICENSE.txt" target="_blank" rel="noopener">PDF.js</a> 和 <a href="vendor/CMAPS-LICENSE.txt" target="_blank" rel="noopener">Adobe CMaps</a>。</p></div>`,'wide');
 }
@@ -75,7 +76,7 @@ function editNode(){
   $('#checklist').innerHTML=choices.map(t=>`<label class="checkRow"><input type="checkbox" value="${t.id}" ${selected.has(t.id)?'checked':''}>${badge(t)}<span>${esc(simpleMath(keyTitle(t)))}</span></label>`).join('')||'<p class="hint">当前文章只有一个节点。</p>';
   $('#depFilter').oninput=e=>{for(const l of $$('.checkRow'))l.hidden=!l.textContent.toLowerCase().includes(e.target.value.toLowerCase())};
   function applyEdits(){
-    reindex();hiddenKinds.clear();drawGraph();renderReader();remember();modal.close();notify('已更新节点和依赖关系');
+    reindex();hiddenKinds.clear();drawGraph();renderReader();remember(true);modal.close();notify('已更新节点和依赖关系');
   }
   $('#saveNode').onclick=()=>{
     const wanted=new Set($$('#checklist input:checked').map(b=>b.value));
@@ -139,7 +140,7 @@ function importDialog(file,base){
     <label for="inputTitle">文章标题<span class="hint">可选</span></label><input class="field" id="inputTitle" maxlength="300" placeholder="自动从文章或文件名识别">
     <p id="feedback" role="status">${editing?(overwrite?'重新解析将保留能按标签或编号定位的阅读记录和校对。':'对示例的编辑会生成一篇新文章。'):'请将定义、引理和定理的标题各放在新行。支持中英文编号和 LaTeX 引用。'}</p>
     </div>
-    <div class="dlgBottom"><span class="privacy">${ico('lock')}仅在本机处理</span><button class="outline" data-cancel>取消</button><button class="mainBtn" id="generate">${editing?'保存并更新':'生成依赖图'}</button></div>`,'wide');
+    <div class="dlgBottom"><span class="privacy">${ico('lock')}${cloud?'同步文字与进度，原文件留在本机':'仅在本机处理'}</span><button class="outline" data-cancel>取消</button><button class="mainBtn" id="generate">${editing?'保存并更新':'生成依赖图'}</button></div>`,'wide');
   const input=$('#inputText'),title=$('#inputTitle'),feedback=$('#feedback'),generate=$('#generate');
   let filename='',timer;
   if(base){input.value=base.text;title.value=base.title}

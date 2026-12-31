@@ -1,0 +1,33 @@
+#cloudBtn{gap:6px;min-height:34px;padding-inline:9px;font-size:.86rem;color:var(--purple)}
+#cloudBtn.attention{color:var(--amber)}
+dialog.accountPanel{width:min(492px,92vw)}
+.cloudBody p{color:var(--text);font-size:.96rem;line-height:1.75;margin-top:14px}
+.cloudBody .hint,.identity p{color:var(--soft);font-size:.875rem;margin-top:4px}
+.identity{display:flex;gap:15px;align-items:center;margin-bottom:20px}
+.identity>span:first-child{width:44px;height:44px;display:grid;place-items:center;background:var(--tint);color:var(--purple);border-radius:13px;flex:none}
+.identity .icon{width:24px;height:24px}
+.identity strong{display:block;overflow-wrap:anywhere}
+#paperCount{margin-left:auto;color:var(--soft);font-size:.91rem;flex:none}
+.cloudBar{display:flex;gap:15px;align-items:center;padding:13px 14px;background:var(--well);border:1px solid var(--edge);border-radius:12px}
+#syncState{flex:1;min-width:0;font-size:.91rem;color:var(--text);margin:0}
+#syncState::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--purple);vertical-align:2px;margin-right:7px}
+#syncState[data-state="已同步"]::before{background:var(--ok)}
+#syncState[data-state="离线"]::before,#syncState[data-state="需登录"]::before,#syncState[data-state="同步失败"]::before{background:var(--amber)}
+.cloudActions{display:flex;gap:9px;margin:21px 0 11px;flex-wrap:wrap;border-top:1px solid var(--edge);padding-top:20px}
+.accountPanel .dlgBottom{gap:18px}
+.accountPanel #leave{margin-right:auto}
+.cloudActions button{flex:1}
+.cloudActions .icon{width:17px;height:17px}
+#cloudBtn{background:var(--tint)}
+#cloudBtn.synced{color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,transparent)}
+#cloudBtn.attention{color:var(--amber)}
+#cloudBtn:hover{filter:brightness(.95)}
+#cloudBtn .icon{width:19px;height:19px}
+.cloudBody .syncIntro{font-size:.94rem}
+.cloudBody .error{color:var(--amber)}
+.accountPanel .dlgBottom .plainLink{margin-right:auto}
+@media(max-width:1250px){#backupBtn span{display:none}}
+@media(max-width:1110px){#cloudBtn span{display:none}}
+@media(max-width:960px){#cloudBtn{padding-inline:6px}}
+@media(max-width:760px){#cloudBtn{min-height:32px;padding:0}#backupBtn{display:none}.accountPanel .dlgBottom{gap:8px}}
+@media(max-width:380px){.cloudBar,.cloudActions{flex-direction:column;align-items:stretch;gap:9px}.accountPanel .dlgBottom button{padding-inline:8px}}

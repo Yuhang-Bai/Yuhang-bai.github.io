@@ -3,10 +3,11 @@ let article, parsed, nodes=[], byId, current, trail=[], index=-1, mode='graph', 
 const hiddenKinds=new Set(), catalog=new Map();
 const active=()=>byId.get(current);
 const isRead=id=>article.read.includes(id);
-let database=null, dbWarned=false;
+let database=null, dbWarned=false, cloud=null;
 // Retain the original Pages database and progress keys across upgrades.
 const progressKey=id=>'shumai-progress-v1:'+id;
 function restoreProgress(paper){
+  if(cloud)return paper;
   try{
     const recent=JSON.parse(localStorage.getItem(progressKey(paper.id)));
     if(recent&&recent.time>=paper.time&&Array.isArray(recent.read)){
@@ -21,11 +22,12 @@ function dbWarning(){
   $('#backupBtn').title='浏览器存储异常，请及时导出备份';
   if(!dbWarned){dbWarned=true;notify('本机存储异常，请及时导出备份。')}
 }
-function remember(){
+function remember(changed=false){
   article.selected=current;
   article.time=Date.now();
   article.total=nodes.length;
   catalog.set(article.id,article);
+  if(cloud)return cloud.save(article,changed);
   // An immediate reload can interrupt a pending IndexedDB transaction.
   try{
     const {done,read,selected,time}=article;
@@ -52,7 +54,7 @@ function writePapers(action){
 async function recover(){
   try{
     const saved=await new Promise((resolve,reject)=>{
-      const request=indexedDB.open('shumai-reader-v1',1);
+      const request=indexedDB.open(cloud?.databaseName||'shumai-reader-v1',1);
       request.onupgradeneeded=()=>request.result.createObjectStore('papers',{keyPath:'id'});
       request.onerror=reject;request.onblocked=reject;
       request.onsuccess=()=>{
@@ -62,13 +64,24 @@ async function recover(){
       };
     });
     for(const s of saved){
-      catalog.set(s.id,restoreProgress(s));
+      if(cloud){
+        try{
+          const p=await cloud.cache.read(s);
+          if(cloud.restore(p))catalog.set(p.id,p);
+        }catch{dbWarning()}
+      }else catalog.set(s.id,restoreProgress(s));
     }
   }catch{dbWarning()}
   if(!catalog.has('demo'))catalog.set('demo',restoreProgress({id:'demo',text:EXAMPLE,title:'紧致性与连续函数的极值',read:[],done:false,total:8,edits:{},time:0}));
   const newest=[...catalog.values()].sort((a,b)=>b.time-a.time)[0];
   try{loadArticle(newest,null,true,false)}catch{loadArticle(catalog.get('demo'),null,true,false);notify('上次打开的文章读取失败，已切换到示例。')}
-  Backups.init();
+  if(cloud){
+    $('#backupBtn').title='私人论文库 · 备份与恢复';
+    await cloud.start();
+  }else{
+    Backups.init();
+    AccountUI.init();
+  }
 }
 function reindex(){
   nodes=Paper.link(parsed.nodes,article.edits);
@@ -86,7 +99,7 @@ function loadArticle(record,data,openReader=true,persist=true){
   trail=[{id:current,y:0}];index=0;focusOnly=false;hiddenKinds.clear();relationTab='deps';
   mode='graph';automatic=true;nearPage={deps:0,used:0};setExpanded(false);closePopups();clearSearch();$('#detail').hidden=!openReader;
   updateHead();setView();renderReader();
-  return persist?remember():Promise.resolve(true);
+  return persist?remember(!!data):Promise.resolve(true);
 }
 function updateHead(){
   document.title=article.title+' · 数脉';
