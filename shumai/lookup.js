@@ -201,7 +201,7 @@ function refreshGlossary(){
   const y=readingScroll().scrollTop,proofOpen=$('#proof')?.open;
   closeLookup(false);Glossary.rebuild(nodes,article.glossary,article.text);
   renderReader(proofOpen);
-  readingScroll().scrollTop=y;remember(true);
+  readingScroll().scrollTop=y;remember();
 }
 lookup.addEventListener('click',e=>{
   const btn=e.target.closest('[data-lu]');if(!btn)return;

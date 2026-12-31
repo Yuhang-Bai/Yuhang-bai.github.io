@@ -4,7 +4,8 @@ const hiddenKinds=new Set(), catalog=new Map();
 const active=()=>byId.get(current);
 const isRead=id=>article.read.includes(id);
 let database=null, dbWarned=false;
-const progressKey=id=>Cloud.account?Cloud.databaseName+':'+id:'shumai-progress-v1:'+id;
+// Retain the original Pages database and progress keys across upgrades.
+const progressKey=id=>'shumai-progress-v1:'+id;
 function restoreProgress(paper){
   try{
     const recent=JSON.parse(localStorage.getItem(progressKey(paper.id)));
@@ -16,9 +17,11 @@ function restoreProgress(paper){
   return paper;
 }
 function dbWarning(){
-  if(!dbWarned){dbWarned=true;notify('浏览器无法保存进度，请从文章菜单导出备份。')}
+  $('#backupBtn').classList.add('attention');
+  $('#backupBtn').title='浏览器存储异常，请及时导出备份';
+  if(!dbWarned){dbWarned=true;notify('本机存储异常，请及时导出备份。')}
 }
-function remember(bodyChanged=false){
+function remember(){
   article.selected=current;
   article.time=Date.now();
   article.total=nodes.length;
@@ -28,27 +31,28 @@ function remember(bodyChanged=false){
     const {done,read,selected,time}=article;
     localStorage.setItem(progressKey(article.id),JSON.stringify({done,read,selected,time}));
   }catch{}
-  return storePaper(Cloud.record(article,bodyChanged));
+  return writePapers(store=>store.put(article));
 }
-function storePaper(snapshot){
-  if(database){
+// One transaction per user operation, including multi-paper restores.
+function writePapers(action){
+  return new Promise(resolve=>{
+    let transaction;
+    if(!database){dbWarning();resolve(false);return}
     try{
-      const transaction=database.transaction('papers','readwrite');
-      transaction.objectStore('papers').put(snapshot);
-      const saved=new Promise(resolve=>{
-        transaction.oncomplete=()=>resolve(true);
-        transaction.onabort=()=>{dbWarning();resolve(false)};
-      });
-      transaction.commit?.();
-      return saved;
-    }catch{dbWarning()}
-  }
-  return Promise.resolve(false);
+      transaction=database.transaction('papers','readwrite');
+      transaction.oncomplete=()=>resolve(true);
+      transaction.onabort=()=>{dbWarning();resolve(false)};
+      action(transaction.objectStore('papers'));
+    }catch{
+      try{transaction?.abort()}catch{}
+      dbWarning();resolve(false);
+    }
+  });
 }
 async function recover(){
   try{
     const saved=await new Promise((resolve,reject)=>{
-      const request=indexedDB.open(Cloud.databaseName,1);
+      const request=indexedDB.open('shumai-reader-v1',1);
       request.onupgradeneeded=()=>request.result.createObjectStore('papers',{keyPath:'id'});
       request.onerror=reject;request.onblocked=reject;
       request.onsuccess=()=>{
@@ -58,16 +62,13 @@ async function recover(){
       };
     });
     for(const s of saved){
-      if(!Cloud.restore(s))continue;
-      const before=s.time;
       catalog.set(s.id,restoreProgress(s));
-      if(Cloud.account&&s.time>before)storePaper(Cloud.record(s));
     }
   }catch{dbWarning()}
   if(!catalog.has('demo'))catalog.set('demo',restoreProgress({id:'demo',text:EXAMPLE,title:'紧致性与连续函数的极值',read:[],done:false,total:8,edits:{},time:0}));
   const newest=[...catalog.values()].sort((a,b)=>b.time-a.time)[0];
   try{loadArticle(newest,null,true,false)}catch{loadArticle(catalog.get('demo'),null,true,false);notify('上次打开的文章读取失败，已切换到示例。')}
-  Cloud.start();
+  Backups.init();
 }
 function reindex(){
   nodes=Paper.link(parsed.nodes,article.edits);
@@ -85,7 +86,7 @@ function loadArticle(record,data,openReader=true,persist=true){
   trail=[{id:current,y:0}];index=0;focusOnly=false;hiddenKinds.clear();relationTab='deps';
   mode='graph';automatic=true;nearPage={deps:0,used:0};setExpanded(false);closePopups();clearSearch();$('#detail').hidden=!openReader;
   updateHead();setView();renderReader();
-  return persist?remember(!!data):Promise.resolve(true);
+  return persist?remember():Promise.resolve(true);
 }
 function updateHead(){
   document.title=article.title+' · 数脉';
