@@ -261,7 +261,6 @@ def paper_info(versions, used):
         "topic": topic if topic in TOPICS else "",
         "names": extract_authors(primary.get("author", "")),
         "variants": variants,
-        "accepted": variants.get("journals", {}).get("note", "").lower() == "accepted",
         "title": normalize_spaces(strip_braces(primary["title"])),
         "url": first_value(ranked + ordered, "url"),
         "year": year if re.fullmatch(r"[1-9][0-9]{3}", year) else "",
@@ -288,6 +287,8 @@ def venue_html(entry, kind):
         volume += f'({entry["number"]})'
     pages = re.sub(r"-+", "–", entry.get("pages", ""))
     text = f"<em>{escape(strip_braces(name))}</em>"
+    if not conference and entry.get("note", "").lower() == "accepted":
+        return text + ", accepted"
     if volume:
         if conference:
             series = entry.get("series", "")
@@ -342,8 +343,6 @@ def paper_html(paper):
     if primary in versions:
         venue = venue_html(versions[primary], primary)
         citation += f', <span class="venue">{venue}</span>'
-        if paper["accepted"]:
-            citation += '<span class="status"> (Accepted)</span>'
     else:
         submitted = versions.get("manuscripts", {}).get("note", "").lower() == "submitted"
         when = paper["year"]
@@ -386,14 +385,11 @@ def render(entries):
     used = set()
     counts = Counter()
     unpublished = []
-    accepted = []
     papers_by_year = defaultdict(list)
     topics_with_papers = set()
     for versions in grouped.values():
         paper = paper_info(versions, used)
-        if paper["accepted"]:
-            accepted.append(paper)
-        elif {"journals", "conferences"}.intersection(paper["variants"]):
+        if {"journals", "conferences"}.intersection(paper["variants"]):
             papers_by_year[paper["year"]].append(paper)
         else:
             unpublished.append(paper)
@@ -405,8 +401,6 @@ def render(entries):
         (f'year-{year or "undated"}', year or "Undated", papers)
         for year, papers in sorted(papers_by_year.items(), reverse=True)
     ]
-    if accepted:
-        groups.insert(0, ("accepted", "Accepted papers", accepted))
     if unpublished:
         groups.insert(0, ("unpublished", "Preprints and submitted manuscripts", unpublished))
 
